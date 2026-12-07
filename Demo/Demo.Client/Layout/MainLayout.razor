@@ -16,7 +16,12 @@
             <AuthorizeView>
                 <Authorized>
                     <span class="ms-3">@context.User.Identity?.Name</span>
-                    <a href="Account/Logout" data-enhance-nav="false">Sign out</a>
+                    @* Posts the form of the sign out page directly, a GET request must not sign out *@
+                    <form action="Account/Logout" method="post" class="d-inline">
+                        <AntiforgeryToken/>
+                        <input type="hidden" name="_handler" value="logout"/>
+                        <button type="submit" class="btn btn-link p-0 align-baseline">Sign out</button>
+                    </form>
                 </Authorized>
                 <NotAuthorized>
                     <a href="Account/Login" data-enhance-nav="false">Sign in</a>

@@ -18,10 +18,9 @@ internal class LoginPage(IPage page)
         await page.WaitForInteractive();
     }
 
-    /// <summary>Signs out and waits for the redirect to the sign in page</summary>
+    /// <summary>Signs out by the button in the top bar and waits for the redirect to the sign in page</summary>
     public async Task SignOut()
     {
-        await page.GotoAsync("Account/Logout");
         await page.GetByRole(AriaRole.Button, new() { Name = "Sign out" }).ClickAsync();
         await page.WaitForURLAsync(url => url.Contains("/Account/Login"));
     }
