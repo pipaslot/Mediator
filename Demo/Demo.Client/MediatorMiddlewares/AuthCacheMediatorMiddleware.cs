@@ -3,7 +3,7 @@ using Pipaslot.Mediator.Authorization;
 using Pipaslot.Mediator.Middlewares;
 using System.Collections.Concurrent;
 
-namespace Demo.Client.Services;
+namespace Demo.Client.MediatorMiddlewares;
 
 public class AuthCacheMediatorMiddleware : IMediatorMiddleware, IDisposable
 {

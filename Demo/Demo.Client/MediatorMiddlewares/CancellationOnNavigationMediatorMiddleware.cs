@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Pipaslot.Mediator.Middlewares;
 
-namespace Demo.Client.Services;
+namespace Demo.Client.MediatorMiddlewares;
 
 /// <summary>
 /// Cancel mediator action when navigation was changed

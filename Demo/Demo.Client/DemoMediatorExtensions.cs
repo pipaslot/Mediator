@@ -1,4 +1,4 @@
-using Demo.Client.Services;
+using Demo.Client.MediatorMiddlewares;
 using Demo.Contracts.Tickets;
 using Microsoft.Extensions.DependencyInjection;
 using Pipaslot.Mediator;
