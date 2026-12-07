@@ -1,8 +1,8 @@
 using Demo.Contracts;
 using Demo.Contracts.Tickets;
-using Demo.Server.Infrastructure.Exceptions;
 using Demo.Server.Infrastructure.Identity;
 using Demo.Server.Infrastructure.Tickets;
+using FluentValidation;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Authorization;
 
@@ -16,7 +16,7 @@ public class TicketAttachmentDownloadQueryHandler(TicketStore store, CurrentUser
     public Task<FileDownloadDto> Handle(TicketAttachmentDownloadQuery action, CancellationToken cancellationToken)
     {
         var file = store.FindAttachment(action.TicketId, action.AttachmentId)
-                   ?? throw new ValidationException(["The attachment does not exist."]);
+                   ?? throw new ValidationException("The attachment does not exist.");
         return Task.FromResult(file);
     }
 }

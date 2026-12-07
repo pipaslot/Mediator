@@ -9,12 +9,13 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.15"/>
+        <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.15" />
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Demo.Client\Demo.Client.csproj"/>
-        <ProjectReference Include="..\Demo.Contracts\Demo.Contracts.csproj"/>
+        <ProjectReference Include="..\Demo.Client\Demo.Client.csproj" />
+        <ProjectReference Include="..\Demo.Contracts\Demo.Contracts.csproj" />
         <ProjectReference Include="..\..\Pipaslot.Mediator.Analyzers\Pipaslot.Mediator.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     </ItemGroup>
 

@@ -7,6 +7,7 @@ using Demo.Server.Infrastructure.Identity;
 using Demo.Server.Infrastructure.Tickets;
 using Demo.Server.MediatorExceptionHandlers;
 using Demo.Server.MediatorMiddlewares;
+using FluentValidation;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server.Circuits;
@@ -71,11 +72,13 @@ mediator
     // Authorize every call, not only the HTTP ones: in-process calls from UI components carry user input too
     .UseAuthorization()
     .Use<CallStackLoggerMiddleware>()
-    .Use<ValidatorMiddleware>()
+    .Use<ValidationMiddleware>()
     .UseWhenAction<TicketCustomerNotifyCommand>(s => s.UseDirectHttpCallProtection())
     .UseWhenAction<ITicketCommand>(s => s.Use<AuditMiddleware>());
 ////////
 
+// Validators live in Contracts, so the client can reuse them in its forms
+services.AddValidatorsFromAssemblyContaining<TicketCreateCommandValidator>();
 services.AddSingleton<TicketStore>();
 services.AddScoped<CurrentUser>();
 

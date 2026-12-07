@@ -1,8 +1,8 @@
 using Demo.Contracts;
 using Demo.Contracts.Tickets;
-using Demo.Server.Infrastructure.Exceptions;
 using Demo.Server.Infrastructure.Identity;
 using Demo.Server.Infrastructure.Tickets;
+using FluentValidation;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Notifications;
 
@@ -30,7 +30,7 @@ public class TicketCreateCommandHandler(TicketStore store, CurrentUser user, INo
             content.Write(buffer, 0, read);
             if (content.Length > TicketAttachmentUploadDto.MaxSize)
             {
-                throw new ValidationException([$"Attachment can not be bigger than {TicketAttachmentUploadDto.MaxSize / 1024 / 1024} MB."]);
+                throw new ValidationException($"Attachment can not be bigger than {TicketAttachmentUploadDto.MaxSize / 1024 / 1024} MB.");
             }
         }
 
