@@ -1,0 +1,25 @@
+@page "/Account/Logout"
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authentication
+@inject NavigationManager Navigation
+
+<PageTitle>Sign out</PageTitle>
+
+<h3>Sign out</h3>
+
+<form method="post" @formname="logout" @onsubmit="SignOut">
+    <AntiforgeryToken/>
+    <button type="submit" class="btn btn-primary">Sign out</button>
+</form>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    private async Task SignOut()
+    {
+        await HttpContext.SignOutAsync();
+        Navigation.NavigateTo("/", forceLoad: true);
+    }
+
+}

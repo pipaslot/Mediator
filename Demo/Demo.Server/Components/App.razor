@@ -1,0 +1,53 @@
+@inject IOptions<DemoOptions> Options
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Mediator Helpdesk</title>
+    <base href="/"/>
+    <ResourcePreloader/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous"/>
+    <link rel="stylesheet" href="@Assets["css/app.css"]"/>
+    <link rel="stylesheet" href="@Assets["Demo.Server.styles.css"]"/>
+    <link rel="icon" href="favicon.ico"/>
+    <ImportMap/>
+    <HeadOutlet @rendermode="PageRenderMode"/>
+</head>
+
+<body>
+@if (PageRenderMode is not null && !Options.Value.Prerender)
+{
+    @* Without prerendering the page is empty until the runtime starts. CSS hides the spinner once the layout appears. *@
+    <div class="spinner" id="app-loading-spinner">
+        <div class="overlay"></div>
+        <div class="wrapper">
+            <div class="bounce1"></div>
+            <div class="bounce2"></div>
+        </div>
+        <div class="text">Loading the app...</div>
+    </div>
+}
+<Routes @rendermode="PageRenderMode"
+        ConfiguredRenderMode="@Options.Value.RenderMode.ToString()"
+        ConfiguredPrerender="Options.Value.Prerender"/>
+<div id="blazor-error-ui" class="alert alert-danger">
+    An unhandled error has occurred.
+    <a href="" class="reload">Reload</a>
+</div>
+<script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    // Pages marked by [ExcludeFromInteractiveRouting] (sign in and out) stay static SSR
+    private IComponentRenderMode? PageRenderMode =>
+        HttpContext.AcceptsInteractiveRouting() ? Options.Value.ToRenderMode() : null;
+
+}

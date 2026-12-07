@@ -1,0 +1,23 @@
+<CascadingValue Value="new RenderModeInfo(ConfiguredRenderMode, ConfiguredPrerender)">
+    <Router AppAssembly="typeof(_Imports).Assembly">
+        <Found Context="routeData">
+            <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)"/>
+        </Found>
+        <NotFound>
+            <LayoutView Layout="typeof(MainLayout)">
+                <p>Sorry, there's nothing at this address.</p>
+            </LayoutView>
+        </NotFound>
+    </Router>
+</CascadingValue>
+
+@code {
+    // Parameters of the root component are the one channel which reaches WebAssembly even without prerendering
+
+    [Parameter]
+    public string ConfiguredRenderMode { get; set; } = "";
+
+    [Parameter]
+    public bool ConfiguredPrerender { get; set; }
+
+}

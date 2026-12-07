@@ -1,0 +1,27 @@
+using Demo.Shared.Auth;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using System.Security.Claims;
+
+namespace Demo.Server.Auth;
+
+/// <summary>
+/// Fictional users which can be signed in without any password. Never do this outside of a demo.
+/// </summary>
+public static class DemoUsers
+{
+    public static readonly IReadOnlyDictionary<string, string> RolesByName = new Dictionary<string, string>
+    {
+        ["alice"] = Roles.Customer,
+        ["carol"] = Roles.Customer,
+        ["bob"] = Roles.Agent,
+        ["admin"] = Roles.Admin
+    };
+
+    public static ClaimsPrincipal CreatePrincipal(string name)
+    {
+        var identity = new ClaimsIdentity(
+            [new Claim(ClaimTypes.Name, name), new Claim(ClaimTypes.Role, RolesByName[name])],
+            CookieAuthenticationDefaults.AuthenticationScheme);
+        return new ClaimsPrincipal(identity);
+    }
+}

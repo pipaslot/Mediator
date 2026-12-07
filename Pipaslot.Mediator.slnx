@@ -1,8 +1,8 @@
 <Solution>
   <Folder Name="/Demo/">
-    <Project Path="Demo/Client/Demo.Client.csproj" />
-    <Project Path="Demo/Server/Demo.Server.csproj" />
-    <Project Path="Demo/Shared/Demo.Shared.csproj" />
+    <Project Path="Demo/Demo.Client/Demo.Client.csproj" />
+    <Project Path="Demo/Demo.Server/Demo.Server.csproj" />
+    <Project Path="Demo/Demo.Shared/Demo.Shared.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".gitignore" />

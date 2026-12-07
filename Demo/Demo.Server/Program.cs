@@ -1,0 +1,88 @@
+using Demo.Client;
+using Demo.Server;
+using Demo.Server.Auth;
+using Demo.Server.Components;
+using Demo.Server.MediatorMiddlewares;
+using Demo.Shared;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Components.Server.Circuits;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Pipaslot.Mediator;
+using Pipaslot.Mediator.Authorization;
+using Pipaslot.Mediator.Http;
+
+var builder = WebApplication.CreateBuilder(args);
+var services = builder.Services;
+
+services.Configure<DemoOptions>(builder.Configuration.GetSection(DemoOptions.SectionName));
+services.AddRazorComponents()
+    .AddInteractiveServerComponents()
+    .AddInteractiveWebAssemblyComponents()
+    .AddAuthenticationStateSerialization();
+services.AddResponseCompression();
+services.AddHttpContextAccessor();
+
+// A cookie works for prerendering, for the SignalR circuit and for same-origin fetch from WebAssembly
+services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(o => o.LoginPath = "/Account/Login");
+services.AddAuthorization();
+services.AddCascadingAuthenticationState();
+
+//////// Mediator implementation
+var mediator = services.AddMediatorServer(o =>
+    {
+        o.Endpoint = Constants.CustomMediatorUrl;
+        o.IgnoreReadOnlyProperties = true;
+        o.HttpGetConditions.Allow(action => action is IHttpGetAllowed);
+    })
+    .AddActionsFromAssemblyOf<IHttpGetAllowed>()
+    .AddHandlersFromAssemblyOf<Program>()
+    .AddExceptionHandler<OperationCanceledExceptionHandler>()
+    .AddExceptionHandler<AuthorizationExceptionHandler>()
+    .AddExceptionHandler<ValidationExceptionHandler>()
+    .AddExceptionHandler<LegacyExceptionMessageHandler>();
+// Log all unhandled exceptions via ILogger.
+mediator.UseExceptionLogging();
+mediator
+    // UI components call the mediator in-process during prerendering and in the InteractiveServer mode
+    .AddDemoUiMediatorFeatures()
+    // Authorize every call, not only the HTTP ones: in-process calls from UI components carry user input too
+    .UseAuthorization()
+    .Use<CallStackLoggerMiddleware>()
+    .Use<ValidatorMiddleware>();
+////////
+
+// Must follow AddMediatorServer, which registers an accessor reading HttpContext only
+services.AddScoped<CircuitUser>();
+services.AddScoped<CircuitHandler, CircuitUserHandler>();
+services.Replace(ServiceDescriptor.Scoped<IClaimPrincipalAccessor, CircuitClaimPrincipalAccessor>());
+
+var app = builder.Build();
+var isDev = app.Environment.IsDevelopment();
+
+if (isDev)
+{
+    app.UseDeveloperExceptionPage();
+    app.UseWebAssemblyDebugging();
+}
+else
+{
+    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+}
+
+app.UseResponseCompression();
+app.UseAuthentication();
+
+//////// Mediator implementation
+app.UseMediator(isDev, isDev);
+////////
+app.UseRouting();
+app.UseAuthorization();
+app.UseAntiforgery();
+
+app.MapStaticAssets();
+app.MapRazorComponents<App>()
+    .AddInteractiveServerRenderMode()
+    .AddInteractiveWebAssemblyRenderMode()
+    .AddAdditionalAssemblies(typeof(Demo.Client._Imports).Assembly);
+app.Run();
