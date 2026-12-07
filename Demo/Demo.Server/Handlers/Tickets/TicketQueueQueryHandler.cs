@@ -8,6 +8,6 @@ public class TicketQueueQueryHandler(TicketStore store) : IRequestHandler<Ticket
 {
     public Task<TicketListItemDto[]> Handle(TicketQueueQuery action, CancellationToken cancellationToken)
     {
-        return Task.FromResult(store.List(null).Where(t => t.Status != TicketStatus.Closed).ToArray());
+        return Task.FromResult(store.ListAll().Where(t => t.Status != TicketStatus.Closed).ToArray());
     }
 }

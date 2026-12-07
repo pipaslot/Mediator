@@ -24,7 +24,7 @@ public class TicketSearchQueryHandler(TicketStore store, CurrentUser user) : IRe
             throw;
         }
 
-        return store.List(isStaff ? null : name)
+        return TicketPolicies.Visible(store, name, isStaff)
             .Where(t => t.Title.Contains(action.Query, StringComparison.OrdinalIgnoreCase))
             .ToArray();
     }

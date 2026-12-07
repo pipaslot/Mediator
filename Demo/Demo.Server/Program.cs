@@ -10,6 +10,7 @@ using Demo.Server.MediatorMiddlewares;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server.Circuits;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Authorization;
@@ -24,6 +25,11 @@ services.AddRazorComponents()
     .AddInteractiveWebAssemblyComponents()
     .AddAuthenticationStateSerialization();
 services.AddResponseCompression();
+// The mediator endpoint reads the whole multipart body before the handler can check the attachment size.
+// Stop the upload as soon as the body exceeds the largest attachment, instead of buffering up to 128 MB to disk.
+const long maxRequestBodySize = TicketAttachmentUploadDto.MaxSize + 64 * 1024;
+services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = maxRequestBodySize);
+builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = maxRequestBodySize);
 services.AddHttpContextAccessor();
 
 // A cookie works for prerendering, for the SignalR circuit and for same-origin fetch from WebAssembly
@@ -60,6 +66,7 @@ var mediator = services.AddMediatorServer(o =>
     .AddHandlersFromAssemblyOf<Program>()
     .AddExceptionHandler<OperationCanceledExceptionHandler>()
     .AddExceptionHandler<AuthorizationExceptionHandler>()
+    .AddExceptionHandler<TicketConflictExceptionHandler>()
     // Other exceptions reach the client as a generic message, their detail goes to the log only.
     // Do not register LegacyExceptionMessageHandler: it would send internal exception messages to the client.
     .AddExceptionHandler<ValidationExceptionHandler>();

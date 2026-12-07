@@ -7,6 +7,11 @@ namespace Demo.Server.Infrastructure.Identity;
 /// <summary>
 /// The signed in user as seen by the handlers, no matter whether they were called over HTTP or in-process
 /// </summary>
+/// <remarks>
+/// Reads the identity on every access instead of a snapshot, because in a circuit this scoped service lives as long as
+/// the circuit, while the user may sign out meanwhile. A handler that awaits something long or cancellable should read
+/// the values it needs before the <c>await</c>; afterwards the user may be signed out or the HTTP request aborted.
+/// </remarks>
 public class CurrentUser(IClaimPrincipalAccessor accessor)
 {
     private ClaimsPrincipal? Principal => accessor.Principal;

@@ -39,9 +39,14 @@
         NotificationMiddleware.NotificationReceived += OnNotificationReceived;
     }
 
+    // Stops pending hide delays, so that they do not render a disposed component, e.g. after the circuit was closed
+    private readonly CancellationTokenSource _disposed = new();
+
     public void Dispose()
     {
         NotificationMiddleware.NotificationReceived -= OnNotificationReceived;
+        _disposed.Cancel();
+        _disposed.Dispose();
     }
 
     private void OnNotificationReceived(object? sender, NotificationReceivedEventArgs args)
@@ -52,37 +57,39 @@
 
     private void Show(NotificationReceivedEventArgs args)
     {
+        if (_disposed.IsCancellationRequested)
+        {
+            return;
+        }
+
         foreach (var notification in args.Notifications)
         {
             _notifications.Add(notification);
-            var timer = GetTimer(notification.Type);
-            if (timer != null)
+            if (Durations.TryGetValue(notification.Type, out var timeout) && timeout > 0)
             {
-                timer.Elapsed += (_, _) =>
-                {
-                    timer.Dispose();
-                    _ = InvokeAsync(() =>
-                    {
-                        _notifications.Remove(notification);
-                        StateHasChanged();
-                    });
-                };
-                timer.AutoReset = false;
-                timer.Start();
+                _ = HideLater(notification, TimeSpan.FromMilliseconds(timeout), _disposed.Token);
             }
         }
 
         StateHasChanged();
     }
 
-    private System.Timers.Timer? GetTimer(NotificationType type)
+    /// <summary>
+    /// Started from the renderer's synchronization context, so it continues there after the delay without InvokeAsync
+    /// </summary>
+    private async Task HideLater(Notification notification, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        if (Durations.TryGetValue(type, out var timeout) && timeout > 0)
+        try
         {
-            return new System.Timers.Timer(timeout);
+            await Task.Delay(timeout, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
         }
 
-        return null;
+        _notifications.Remove(notification);
+        StateHasChanged();
     }
 
     private string GetTypeClass(Notification notification)

@@ -6,11 +6,22 @@ namespace Demo.Server.Infrastructure.Tickets;
 /// <summary>
 /// In-memory storage shared by all users. Every method takes the lock and returns immutable snapshots only.
 /// </summary>
+/// <remarks>
+/// The handlers authorize against a snapshot read under another lock, so a concurrent request may change the ticket
+/// in between. The write methods therefore check the state again and throw <see cref="TicketConflictException"/>.
+/// </remarks>
 public class TicketStore
 {
+    /// <summary>Everything is kept in memory, so the uploaded attachments together must fit this size</summary>
+    public const long MaxAttachmentsSize = 100 * 1024 * 1024;
+
+    /// <summary>Only the latest cancelled searches of every user are kept</summary>
+    public const int MaxCancelledSearchesPerUser = 20;
+
     private readonly object _lock = new();
     private readonly Dictionary<int, Ticket> _tickets = [];
-    private readonly List<(string User, string Query)> _cancelledSearches = [];
+    private readonly Dictionary<string, Queue<string>> _cancelledSearches = [];
+    private long _attachmentsSize;
     private int _lastId;
 
     public TicketStore()
@@ -33,13 +44,23 @@ public class TicketStore
         }
     }
 
-    /// <param name="owner">Return tickets of this customer only, or all of them when null</param>
-    public TicketListItemDto[] List(string? owner)
+    /// <summary>Tickets of all customers, for the staff only</summary>
+    public TicketListItemDto[] ListAll() => List(_ => true);
+
+    /// <summary>Tickets of one customer</summary>
+    /// <exception cref="ArgumentException">The owner is empty, e.g. the name of an anonymous user</exception>
+    public TicketListItemDto[] ListOwnedBy(string owner)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(owner);
+        return List(t => t.Owner == owner);
+    }
+
+    private TicketListItemDto[] List(Func<Ticket, bool> filter)
     {
         lock (_lock)
         {
             return _tickets.Values
-                .Where(t => owner is null || t.Owner == owner)
+                .Where(filter)
                 .OrderByDescending(t => t.Id)
                 .Select(t => t.ToSummary())
                 .ToArray();
@@ -72,10 +93,16 @@ public class TicketStore
     {
         lock (_lock)
         {
+            if (attachment is not null && _attachmentsSize + attachment.Content.Length > MaxAttachmentsSize)
+            {
+                throw new TicketConflictException("The storage for attachments is full.");
+            }
+
             var ticket = new Ticket(++_lastId, owner, title, description, DateTime.UtcNow);
             ticket.Timeline.Add(new TicketStatusChangedDto(ticket.CreatedAt, owner, TicketStatus.New));
             if (attachment is not null)
             {
+                _attachmentsSize += attachment.Content.Length;
                 ticket.Attachments.Add((Guid.NewGuid(), attachment));
                 ticket.Timeline.Add(new TicketAttachmentAddedDto(ticket.CreatedAt, owner, attachment.FileName));
             }
@@ -89,7 +116,12 @@ public class TicketStore
     {
         lock (_lock)
         {
-            var ticket = _tickets[id];
+            var ticket = GetOpen(id);
+            if (ticket.AssignedTo is not null)
+            {
+                throw new TicketConflictException($"The ticket is already assigned to {ticket.AssignedTo}.");
+            }
+
             ticket.AssignedTo = agent;
             ticket.Status = TicketStatus.Assigned;
             ticket.Timeline.Add(new TicketStatusChangedDto(DateTime.UtcNow, agent, ticket.Status));
@@ -100,7 +132,7 @@ public class TicketStore
     {
         lock (_lock)
         {
-            _tickets[id].Timeline.Add(new TicketCommentAddedDto(DateTime.UtcNow, author, text));
+            GetOpen(id).Timeline.Add(new TicketCommentAddedDto(DateTime.UtcNow, author, text));
         }
     }
 
@@ -108,7 +140,7 @@ public class TicketStore
     {
         lock (_lock)
         {
-            var ticket = _tickets[id];
+            var ticket = GetOpen(id);
             ticket.Status = TicketStatus.Closed;
             ticket.Timeline.Add(new TicketStatusChangedDto(DateTime.UtcNow, author, ticket.Status));
         }
@@ -126,7 +158,16 @@ public class TicketStore
     {
         lock (_lock)
         {
-            _cancelledSearches.Add((user, query));
+            if (!_cancelledSearches.TryGetValue(user, out var searches))
+            {
+                _cancelledSearches[user] = searches = new Queue<string>();
+            }
+
+            searches.Enqueue(query);
+            while (searches.Count > MaxCancelledSearchesPerUser)
+            {
+                searches.Dequeue();
+            }
         }
     }
 
@@ -134,8 +175,17 @@ public class TicketStore
     {
         lock (_lock)
         {
-            return _cancelledSearches.Where(s => s.User == user).Select(s => s.Query).ToArray();
+            return _cancelledSearches.TryGetValue(user, out var searches) ? searches.ToArray() : [];
         }
+    }
+
+    /// <summary>Must be called under the lock</summary>
+    private Ticket GetOpen(int id)
+    {
+        var ticket = _tickets[id];
+        return ticket.Status == TicketStatus.Closed
+            ? throw new TicketConflictException("The ticket has been closed in the meantime.")
+            : ticket;
     }
 
     private class Ticket(int id, string owner, string title, string description, DateTime createdAt)

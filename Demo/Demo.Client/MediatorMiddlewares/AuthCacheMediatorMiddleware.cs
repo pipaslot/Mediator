@@ -1,18 +1,26 @@
 ﻿using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Logging;
 using Pipaslot.Mediator.Authorization;
 using Pipaslot.Mediator.Middlewares;
 using System.Collections.Concurrent;
 
 namespace Demo.Client.MediatorMiddlewares;
 
+/// <summary>
+/// Caches authorization results of the UI per user (scope) until the identity changes. Useful in the browser and in
+/// a circuit, where one scope serves many calls. A server HTTP request lives in its own scope, so there it only
+/// passes the call through.
+/// </summary>
 public class AuthCacheMediatorMiddleware : IMediatorMiddleware, IDisposable
 {
     private readonly ConcurrentDictionary<string, AuthorizeRequestResponse> _cache = new();
     private readonly AuthenticationStateProvider _authenticationStateProvider;
+    private readonly ILogger<AuthCacheMediatorMiddleware> _logger;
 
-    public AuthCacheMediatorMiddleware(AuthenticationStateProvider authenticationStateProvider)
+    public AuthCacheMediatorMiddleware(AuthenticationStateProvider authenticationStateProvider, ILogger<AuthCacheMediatorMiddleware> logger)
     {
         _authenticationStateProvider = authenticationStateProvider;
+        _logger = logger;
         _authenticationStateProvider.AuthenticationStateChanged += ClearCache;
     }
 
@@ -36,7 +44,7 @@ public class AuthCacheMediatorMiddleware : IMediatorMiddleware, IDisposable
             {
                 context.AddResult(cached);
                 context.Status = ExecutionStatus.Succeeded;
-                Console.WriteLine($"Authentication state for action '{cacheKey}' was loaded from cache.");
+                _logger.LogDebug("Authorization of {Action} was loaded from cache.", cacheKey);
             }
             else
             {

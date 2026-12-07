@@ -9,6 +9,6 @@ public class TicketListQueryHandler(TicketStore store, CurrentUser user) : IRequ
 {
     public Task<TicketListItemDto[]> Handle(TicketListQuery action, CancellationToken cancellationToken)
     {
-        return Task.FromResult(store.List(user.IsStaff ? null : user.Name));
+        return Task.FromResult(TicketPolicies.Visible(store, user.Name, user.IsStaff));
     }
 }

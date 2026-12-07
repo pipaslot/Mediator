@@ -48,6 +48,41 @@ public class ValidationAndAuthorizationTests : BaseTest
     }
 
     [Test]
+    public async Task CreateTicket_AttachmentOverLimit_RejectedAndNotStored()
+    {
+        var title = UniqueTitle();
+        await new LoginPage(Page).SignIn(Users.Customer);
+        await using var client = await MediatorClient.For(Page);
+        var content = new MemoryStream(new byte[TicketAttachmentUploadDto.MaxSize + 1024 * 1024]);
+
+        var response = await client.Mediator.Dispatch(new TicketCreateCommand(
+            new TicketCreateDto { Title = title },
+            new TicketAttachmentUploadDto("big.bin", "application/octet-stream", content)));
+
+        response.Success.ShouldBeFalse();
+        var tickets = await client.Mediator.ExecuteUnhandled(new TicketListQuery());
+        tickets.ShouldNotContain(t => t.Title == title);
+    }
+
+    [Test]
+    public async Task AssignTicket_AlreadyAssigned_RejectedWithReason()
+    {
+        await new LoginPage(Page).SignIn(Users.Customer);
+        var title = UniqueTitle();
+        await new NewTicketPage(Page).Create(title);
+        var agentPage = await NewBrowserPage();
+        await new LoginPage(agentPage).SignIn(Users.Agent);
+        await using var agent = await MediatorClient.For(agentPage);
+        var ticket = (await agent.Mediator.ExecuteUnhandled(new TicketListQuery())).Single(t => t.Title == title);
+        await agent.Mediator.DispatchUnhandled(new TicketAssignCommand(ticket.Id));
+
+        var response = await agent.Mediator.Dispatch(new TicketAssignCommand(ticket.Id));
+
+        response.Success.ShouldBeFalse();
+        response.GetErrorMessage().ShouldContain($"The ticket is already assigned to {Users.Agent}.");
+    }
+
+    [Test]
     public async Task AgentQueue_Customer_LinkHiddenAndDirectUrlShowsForbiddenMessage()
     {
         await new LoginPage(Page).SignIn(Users.Customer);

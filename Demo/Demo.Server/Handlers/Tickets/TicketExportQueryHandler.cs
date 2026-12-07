@@ -12,7 +12,7 @@ public class TicketExportQueryHandler(TicketStore store, CurrentUser user) : IRe
     public Task<FileDownloadDto> Handle(TicketExportQuery action, CancellationToken cancellationToken)
     {
         var csv = new StringBuilder("Id,Title,Owner,AssignedTo,Status\r\n");
-        foreach (var ticket in store.List(user.IsStaff ? null : user.Name))
+        foreach (var ticket in TicketPolicies.Visible(store, user.Name, user.IsStaff))
         {
             csv.Append($"{ticket.Id},{Escape(ticket.Title)},{ticket.Owner},{ticket.AssignedTo},{ticket.Status}\r\n");
         }

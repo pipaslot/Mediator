@@ -33,4 +33,13 @@ public static class TicketPolicies
         return IdentityPolicy.Authenticated()
             .And(rules);
     }
+
+    /// <summary>
+    /// Tickets the user can see: all of them for the staff, own ones for a customer
+    /// </summary>
+    /// <remarks>Takes the identity as values, so that a handler can read it before an <c>await</c></remarks>
+    public static TicketListItemDto[] Visible(TicketStore store, string userName, bool isStaff)
+    {
+        return isStaff ? store.ListAll() : store.ListOwnedBy(userName);
+    }
 }

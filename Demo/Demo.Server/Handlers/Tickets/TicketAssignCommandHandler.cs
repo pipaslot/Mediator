@@ -12,6 +12,7 @@ public class TicketAssignCommandHandler(TicketStore store, CurrentUser user)
     public IPolicy Authorize(TicketAssignCommand action) => TicketPolicies.Access(store, user, action.TicketId, ticket =>
     [
         Rule.UnavailableIf(ticket.Status == TicketStatus.Closed, "The ticket is closed."),
+        Rule.UnavailableIf(ticket.Status != TicketStatus.Closed && ticket.AssignedTo is not null, $"The ticket is already assigned to {ticket.AssignedTo}."),
         Rule.DenyOrAllow(!user.IsStaff, "Only agents and admins can assign tickets.")
     ]);
 
