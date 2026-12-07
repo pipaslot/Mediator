@@ -1,7 +1,7 @@
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Authorization;
 
-namespace Demo.Server.MediatorMiddlewares;
+namespace Demo.Server.MediatorExceptionHandlers;
 
 /// <summary>
 /// Reports an <see cref="AuthorizationException"/> to the client with its own message instead of the generic

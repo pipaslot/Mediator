@@ -1,4 +1,5 @@
 using Demo.Contracts;
+using Demo.Server.Infrastructure.Exceptions;
 using Pipaslot.Mediator.Middlewares;
 
 namespace Demo.Server.MediatorMiddlewares;

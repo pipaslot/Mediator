@@ -1,8 +1,9 @@
-using Demo.Server.Auth;
 using Demo.Contracts.Tickets;
+using Demo.Server.Infrastructure.Identity;
+using Demo.Server.Infrastructure.Tickets;
 using Pipaslot.Mediator.Authorization;
 
-namespace Demo.Server.Tickets;
+namespace Demo.Server.Handlers.Tickets;
 
 /// <summary>
 /// Rules shared by the handlers working with one ticket. The reasons are displayed to the user.

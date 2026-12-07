@@ -1,4 +1,4 @@
-namespace Demo.Server.MediatorMiddlewares;
+namespace Demo.Server.Infrastructure.Exceptions;
 
 /// <summary>
 /// Raised by <see cref="ValidatorMiddleware"/> when an action implementing <see cref="Demo.Contracts.IValidable"/> reports

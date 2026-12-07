@@ -1,11 +1,12 @@
 using Demo.Client;
-using Demo.Server;
-using Demo.Server.Auth;
-using Demo.Server.Components;
-using Demo.Server.MediatorMiddlewares;
-using Demo.Server.Tickets;
 using Demo.Contracts;
 using Demo.Contracts.Tickets;
+using Demo.Server;
+using Demo.Server.Components;
+using Demo.Server.Infrastructure.Identity;
+using Demo.Server.Infrastructure.Tickets;
+using Demo.Server.MediatorExceptionHandlers;
+using Demo.Server.MediatorMiddlewares;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.Extensions.DependencyInjection.Extensions;

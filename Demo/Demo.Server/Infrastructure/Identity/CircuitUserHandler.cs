@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 
-namespace Demo.Server.Auth;
+namespace Demo.Server.Infrastructure.Identity;
 
 /// <summary>
 /// Keeps <see cref="CircuitUser"/> in sync with the authentication state of the circuit.

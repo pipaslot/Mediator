@@ -1,7 +1,7 @@
 using Pipaslot.Mediator.Authorization;
 using System.Security.Claims;
 
-namespace Demo.Server.Auth;
+namespace Demo.Server.Infrastructure.Identity;
 
 /// <summary>
 /// Provides the identity to mediator authorization in both an HTTP request and a SignalR circuit.

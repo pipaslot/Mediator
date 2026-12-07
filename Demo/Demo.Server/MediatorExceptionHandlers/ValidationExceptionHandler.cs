@@ -1,9 +1,10 @@
+using Demo.Server.Infrastructure.Exceptions;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Http;
 using Pipaslot.Mediator.Middlewares;
 using System.Net;
 
-namespace Demo.Server.MediatorMiddlewares;
+namespace Demo.Server.MediatorExceptionHandlers;
 
 /// <summary>
 /// Translates a <see cref="ValidationException"/> raised by <see cref="ValidatorMiddleware"/> back into the same
