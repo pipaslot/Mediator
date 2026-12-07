@@ -2,6 +2,19 @@
 
 This file documents maintainer workflows for this repo. It is not part of the published wiki (`docs/wiki/`), which is user-facing package documentation.
 
+## Branches
+
+| Branch | Holds | Releases from it |
+|---|---|---|
+| `main` | the current major version: fixes and non-breaking features | any version |
+| `next` | breaking changes collected for the next major version | pre-releases only (`vX.Y.Z-suffix`) |
+| `release/*` | fixes of an older version line | any version |
+
+- A PR with a breaking change targets `next`.
+- Merge `main` into `next` regularly, so the two don't drift apart.
+- When the next major is ready, merge `next` into `main` with a merge commit, not a squash, so the individual PRs stay listed in the release notes. Keep the `next` branch afterwards.
+- The wiki is published from `main` only. Readers of a pre-release find its documentation in [`docs/wiki/` on `next`](https://github.com/pipaslot/Mediator/tree/next/docs/wiki).
+
 ## Release notes
 
 Release notes live in [GitHub Releases](https://github.com/pipaslot/Mediator/releases), one per version — there is no changelog file to keep up to date in each PR. They are written when the release is created (see [Releasing](#releasing)), starting from the list of merged PRs that GitHub generates.
@@ -16,7 +29,7 @@ Release notes live in [GitHub Releases](https://github.com/pipaslot/Mediator/rel
 
 ## CI quality gate
 
-- `.github/workflows/ci.yml` builds and runs both test suites (Core + Http) on every PR targeting `main` and on every push to `main`.
+- `.github/workflows/ci.yml` builds and runs both test suites (Core + Http) on every PR targeting `main` or `next` and on every push to them.
 - This only blocks merging if branch protection on `main` requires it: Settings → Branches → branch protection rule for `main` → "Require status checks to pass before merging" → select the `build & test` check. Without that setting, a failing CI run shows as a red X on the PR but does not stop the merge button.
 
 ## `llms.txt`
@@ -40,11 +53,11 @@ Release notes live in [GitHub Releases](https://github.com/pipaslot/Mediator/rel
    ```
    The analyzer ships bundled inside `Pipaslot.Mediator` (`dotnet pack` adds it), so this is only its release tracking, not packaging. Not every release touches the analyzer; the script does nothing when there is nothing to ship.
 2. **GitHub → Releases → Draft a new release.**
-   - *Choose a tag* → type `vX.Y.Z` → *Create new tag on publish*; *Target* `main` (or a `release/*` branch for a fix of an older version line).
+   - *Choose a tag* → type `vX.Y.Z` → *Create new tag on publish*; *Target* `main` (or a `release/*` branch for a fix of an older version line, or `next` for a pre-release of the next major, e.g. `vX.0.0-beta.1`).
    - *Generate release notes* fills in the PRs merged since the previous release. Edit them into the notes for consumers: drop internal-only entries, call out breaking changes and link the [Migration guide](https://github.com/pipaslot/Mediator/wiki/Migration-guide) for a major version.
    - Choose the version by [SemVer](https://semver.org/): breaking change → major, new API → minor, fixes only → patch. *Set as a pre-release* for a `vX.Y.Z-suffix` tag.
 3. **Publish release.** The `publish to nuget` workflow (`.github/workflows/publish.yml`) then, for the tagged commit:
-   - fails if the tag isn't `vX.Y.Z[-suffix]` or the commit isn't on `main` or a `release/*` branch,
+   - fails if the tag isn't `vX.Y.Z[-suffix]` or the commit isn't on `main` or a `release/*` branch (a pre-release may also come from `next`),
    - warns if analyzer rules were left in `AnalyzerReleases.Unshipped.md` (step 1 then goes into a follow-up PR with the released version),
    - runs the Core, Http and Analyzers test suites,
    - packs both projects (MinVer reads the version from the tag) and fails if the package version differs from the tag,
