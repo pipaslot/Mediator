@@ -1,4 +1,4 @@
-namespace Demo.Shared;
+namespace Demo.Contracts;
 
 public static class Constants
 {

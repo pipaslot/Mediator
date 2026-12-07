@@ -1,4 +1,4 @@
-using Demo.Shared.Auth;
+using Demo.Contracts.Identity;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Security.Claims;
 

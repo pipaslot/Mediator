@@ -29,7 +29,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Demo\Demo.Shared\Demo.Shared.csproj" />
+        <ProjectReference Include="..\..\Demo\Demo.Contracts\Demo.Contracts.csproj" />
     </ItemGroup>
 
 </Project>

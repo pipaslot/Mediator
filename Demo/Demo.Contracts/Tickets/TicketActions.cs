@@ -1,6 +1,6 @@
-using Demo.Shared.Auth;
+using Demo.Contracts.Identity;
 
-namespace Demo.Shared.Tickets;
+namespace Demo.Contracts.Tickets;
 
 // Actions without a policy attribute are authorized by their handler on the server, because the decision depends on
 // the state of the ticket.

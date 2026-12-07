@@ -1,7 +1,7 @@
 using Demo.Server.Auth;
 using Demo.Server.MediatorMiddlewares;
 using Demo.Server.Tickets;
-using Demo.Shared.Tickets;
+using Demo.Contracts.Tickets;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Authorization;
 using System.Text;

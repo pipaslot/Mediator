@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Pipaslot.Mediator.Http;
 using System.Net.Http.Headers;
 
-namespace Demo.Shared.Tickets;
+namespace Demo.Contracts.Tickets;
 
 /// <summary>
 /// Written into the HTTP response as a file instead of the JSON envelope

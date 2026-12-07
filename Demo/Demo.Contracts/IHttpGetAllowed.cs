@@ -1,4 +1,4 @@
-namespace Demo.Shared;
+namespace Demo.Contracts;
 
 /// <summary>
 /// Marker interface for actions that are safe to invoke over HTTP GET (e.g. file downloads). Registered with

@@ -1,6 +1,6 @@
 using Demo.Server.Auth;
 using Demo.Server.Tickets;
-using Demo.Shared.Tickets;
+using Demo.Contracts.Tickets;
 using Pipaslot.Mediator.Middlewares;
 
 namespace Demo.Server.MediatorMiddlewares;

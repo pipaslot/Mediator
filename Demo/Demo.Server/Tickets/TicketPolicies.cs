@@ -1,5 +1,5 @@
 using Demo.Server.Auth;
-using Demo.Shared.Tickets;
+using Demo.Contracts.Tickets;
 using Pipaslot.Mediator.Authorization;
 
 namespace Demo.Server.Tickets;

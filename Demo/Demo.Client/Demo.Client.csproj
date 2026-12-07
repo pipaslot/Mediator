@@ -17,7 +17,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\Pipaslot.Mediator.Http\Pipaslot.Mediator.Http.csproj"/>
-        <ProjectReference Include="..\Demo.Shared\Demo.Shared.csproj"/>
+        <ProjectReference Include="..\Demo.Contracts\Demo.Contracts.csproj"/>
         <ProjectReference Include="..\..\Pipaslot.Mediator.Analyzers\Pipaslot.Mediator.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     </ItemGroup>
 

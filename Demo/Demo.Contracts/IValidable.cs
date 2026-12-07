@@ -1,4 +1,4 @@
-﻿namespace Demo.Shared;
+﻿namespace Demo.Contracts;
 
 /// <summary>
 /// Simple exaaple how validations can be involved in Mediator actions

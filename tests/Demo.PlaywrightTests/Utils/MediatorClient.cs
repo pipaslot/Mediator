@@ -1,4 +1,4 @@
-using Demo.Shared;
+using Demo.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Http;

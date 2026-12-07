@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Demo.Shared;
+using Demo.Contracts;
 
 namespace Demo.PlaywrightTests.Tests;
 

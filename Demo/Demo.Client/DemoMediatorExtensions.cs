@@ -1,5 +1,5 @@
 using Demo.Client.Services;
-using Demo.Shared.Tickets;
+using Demo.Contracts.Tickets;
 using Microsoft.Extensions.DependencyInjection;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Configuration;

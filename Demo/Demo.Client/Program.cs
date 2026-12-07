@@ -1,5 +1,5 @@
 using Demo.Client;
-using Demo.Shared;
+using Demo.Contracts;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Http;

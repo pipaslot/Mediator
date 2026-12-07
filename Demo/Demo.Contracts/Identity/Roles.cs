@@ -1,4 +1,4 @@
-namespace Demo.Shared.Auth;
+namespace Demo.Contracts.Identity;
 
 public static class Roles
 {

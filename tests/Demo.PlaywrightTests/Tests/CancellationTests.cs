@@ -1,4 +1,4 @@
-using Demo.Shared.Tickets;
+using Demo.Contracts.Tickets;
 
 namespace Demo.PlaywrightTests.Tests;
 

@@ -1,4 +1,4 @@
-using Demo.Shared;
+using Demo.Contracts;
 using Pipaslot.Mediator.Middlewares;
 
 namespace Demo.Server.MediatorMiddlewares;

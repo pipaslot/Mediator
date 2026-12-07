@@ -1,4 +1,4 @@
-namespace Demo.Shared.Tickets;
+namespace Demo.Contracts.Tickets;
 
 public enum TicketStatus
 {

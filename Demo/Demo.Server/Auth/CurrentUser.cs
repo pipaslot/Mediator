@@ -1,4 +1,4 @@
-using Demo.Shared.Auth;
+using Demo.Contracts.Identity;
 using Pipaslot.Mediator.Authorization;
 using System.Security.Claims;
 
