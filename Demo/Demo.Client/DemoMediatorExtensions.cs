@@ -25,6 +25,7 @@ public static class DemoMediatorExtensions
             .UseWhenAction<IRequest>(s => s.Use<CancellationOnNavigationMediatorMiddleware>())
             // The search shows its own progress with a cancel button, which the global spinner would cover.
             // Not UseActionEvents(): it registers a singleton, which on the server would be shared by all users
+            // TODO: replace by UseActionEvents() once released to version 10
             .UseWhen(action => action is not SearchTickets, s => s.Use<ActionEventsMiddleware>());
         return configurator;
     }
