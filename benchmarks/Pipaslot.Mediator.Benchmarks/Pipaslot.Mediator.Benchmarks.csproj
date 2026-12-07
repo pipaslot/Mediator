@@ -6,6 +6,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <LangVersion>latest</LangVersion>
+        <IsPackable>false</IsPackable>
     </PropertyGroup>
 
     <ItemGroup>
@@ -13,8 +14,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Pipaslot.Mediator.Http\Pipaslot.Mediator.Http.csproj"/>
-        <ProjectReference Include="..\Pipaslot.Mediator\Pipaslot.Mediator.csproj"/>
+        <ProjectReference Include="..\..\Pipaslot.Mediator.Http\Pipaslot.Mediator.Http.csproj"/>
+        <ProjectReference Include="..\..\Pipaslot.Mediator\Pipaslot.Mediator.csproj"/>
         <PackageReference Include="Microsoft.AspNetCore.Http" Version="2.3.14" />
         <!-- Lifts the vulnerable transitive Microsoft.AspNetCore.WebUtilities that Microsoft.AspNetCore.Http still floors at 2.3.13. -->
         <PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="2.3.14" />
