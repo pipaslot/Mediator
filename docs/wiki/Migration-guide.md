@@ -1,8 +1,6 @@
 What to change in your code when upgrading `Pipaslot.Mediator`/`Pipaslot.Mediator.Http` across a major version. Upgrading over several majors at once, apply the sections from your current version upwards. Minor and patch releases are non-breaking; the full list of changes of every version is in [GitHub Releases](https://github.com/pipaslot/Mediator/releases), the changelog up to 9.1.0 in the [archived release notes](https://github.com/pipaslot/Mediator/blob/main/docs/archive/Release-notes-and-breaking-changes.md).
 
 ## Upgrading to 10.0
-Version 10.0 is planned and not released yet. In 9.x `UseActionEvents()` registers a singleton, so on a server register `Use<ActionEventsMiddleware>()` instead of it.
-
 * `UseActionEvents()` registers `ActionEventsMiddleware` as scoped instead of singleton. A singleton service can no longer depend on `ActionEventsMiddleware`, and actions dispatched from another DI scope no longer raise events on your instance. To keep a single shared instance in an application serving a single user, replace the call with `Use<ActionEventsMiddleware>(ServiceLifetime.Singleton)` — see [Choose the registration](9.4.-Cookbook-and-integrations.md#choose-the-registration).
 
 ## Upgrading to 9.0
