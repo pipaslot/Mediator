@@ -23,4 +23,7 @@ internal static class PageExtensions
     public static ILocator Toast(this IPage page, string text) => page.Locator(".toast-container .toast").Filter(new() { HasText = text });
 
     public static ILocator Error(this IPage page) => page.GetByTestId("error");
+
+    /// <summary>A message of a form field, validated in the browser before sending</summary>
+    public static ILocator ValidationMessage(this IPage page) => page.Locator(".validation-message");
 }

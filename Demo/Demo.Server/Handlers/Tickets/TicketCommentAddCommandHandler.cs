@@ -16,7 +16,7 @@ public class TicketCommentAddCommandHandler(TicketStore store, CurrentUser user)
 
     public Task Handle(TicketCommentAddCommand action, CancellationToken cancellationToken)
     {
-        store.AddComment(action.TicketId, user.Name, action.Text.Trim());
+        store.AddComment(action.TicketId, user.Name, action.Data.Text.Trim());
         return Task.CompletedTask;
     }
 }

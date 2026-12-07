@@ -1,14 +1,16 @@
+using Demo.Contracts.Tickets;
 using Pipaslot.Mediator;
 
 namespace Demo.PlaywrightTests.Tests;
 
 /// <summary>
-/// Refused actions. The pages show the reason from the response, because error toasts exist only for calls over HTTP.
+/// Refused actions. Forms validate in the browser before sending, by the validators the server uses again for every call.
+/// Other refusals are shown from the response, because error toasts exist only for calls over HTTP.
 /// </summary>
 public class ValidationAndAuthorizationTests : BaseTest
 {
     [Test]
-    public async Task CreateTicket_EmptyTitle_ShowsValidationErrors()
+    public async Task CreateTicket_EmptyTitle_ShowsValidationMessageWithoutSending()
     {
         await new LoginPage(Page).SignIn(Users.Customer);
         var form = new NewTicketPage(Page);
@@ -16,8 +18,33 @@ public class ValidationAndAuthorizationTests : BaseTest
 
         await form.Submit("");
 
-        await Expect(Page.Error()).ToContainTextAsync("Title is required.");
+        await Expect(Page.ValidationMessage()).ToHaveTextAsync("'Title' must not be empty.");
         await Expect(Page).ToHaveURLAsync($"{TestSettings.BaseUrl}/tickets/new");
+    }
+
+    [Test]
+    public async Task AddComment_Empty_ShowsValidationMessageWithDisplayName()
+    {
+        var title = UniqueTitle();
+        await new LoginPage(Page).SignIn(Users.Customer);
+        var detail = await (await new NewTicketPage(Page).Create(title)).Open(title);
+
+        await detail.AddCommentButton.ClickAsync();
+
+        // The property is named Text, its DisplayAttribute names it Comment
+        await Expect(Page.ValidationMessage()).ToHaveTextAsync("'Comment' must not be empty.");
+    }
+
+    [Test]
+    public async Task CreateTicket_DirectHttpCallWithEmptyTitle_RejectedByServer()
+    {
+        await new LoginPage(Page).SignIn(Users.Customer);
+        await using var client = await MediatorClient.For(Page);
+
+        var response = await client.Mediator.Dispatch(new TicketCreateCommand(new TicketCreateDto { Title = "" }));
+
+        response.Success.ShouldBeFalse();
+        response.GetErrorMessage().ShouldBe("'Title' must not be empty.");
     }
 
     [Test]
@@ -38,7 +65,7 @@ public class ValidationAndAuthorizationTests : BaseTest
         await new LoginPage(Page).SignIn(Users.Customer);
         await using var client = await MediatorClient.For(Page);
 
-        var response = await client.Mediator.Dispatch(new Demo.Contracts.Tickets.TicketCustomerNotifyCommand(1));
+        var response = await client.Mediator.Dispatch(new TicketCustomerNotifyCommand(1));
 
         // The detail of an unexpected exception stays in the server log
         response.Success.ShouldBeFalse();

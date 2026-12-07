@@ -27,4 +27,7 @@ services.AddMediatorClient(o =>
     .AddDemoUiMediatorFeatures();
 ////////
 
+// The forms validate by the same validators as the server
+services.AddContractValidators();
+
 await builder.Build().RunAsync();

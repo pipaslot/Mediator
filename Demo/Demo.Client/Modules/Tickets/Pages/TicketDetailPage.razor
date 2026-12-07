@@ -62,13 +62,12 @@
         }
     </ul>
 
-    <form class="mb-4" @onsubmit="() => Run(new TicketCommentAddCommand(Id, _comment))">
-        <textarea class="form-control mb-2" rows="2" placeholder="Add a comment" data-testid="comment-text"
-                  disabled="@(_addComment?.IsAllowed != true)" @bind="_comment"></textarea>
-        <button type="submit" class="btn btn-primary" data-testid="add-comment"
-                disabled="@(_busy || _addComment?.IsAllowed != true)">Add comment</button>
-        @Reason("add-comment", _addComment)
-    </form>
+    <MediatorForm Model="_comment" Send="@(() => Mediator.Dispatch(new TicketCommentAddCommand(Id, _comment)))" OnSuccess="CommentAdded" Disabled="@(_busy || _addComment?.IsAllowed != true)">
+        <InputTextArea class="form-control" rows="2" placeholder="Add a comment" data-testid="comment-text" @bind-Value="_comment.Text"/>
+        <ValidationMessage For="() => _comment.Text"/>
+        <button type="submit" class="btn btn-primary mt-2" data-testid="add-comment">Add comment</button>
+    </MediatorForm>
+    <div class="mb-4">@Reason("add-comment", _addComment)</div>
 
     @if (detail.History.Length > 0)
     {
@@ -91,7 +90,7 @@ else if (_error is null)
     private AuthorizeRequestResponse? _assign;
     private AuthorizeRequestResponse? _close;
     private AuthorizeRequestResponse? _addComment;
-    private string _comment = "";
+    private TicketCommentAddDto _comment = new();
     private string? _error;
     private bool _busy;
 
@@ -118,7 +117,7 @@ else if (_error is null)
         // The server decides what the user can do now. The same rules are enforced when the command is sent.
         _assign = await Mediator.Authorize(new TicketAssignCommand(Id));
         _close = await Mediator.Authorize(new TicketCloseCommand(Id));
-        _addComment = await Mediator.Authorize(new TicketCommentAddCommand(Id, ""));
+        _addComment = await Mediator.Authorize(new TicketCommentAddCommand(Id, new TicketCommentAddDto()));
         _detail = response.Result;
     }
 
@@ -129,11 +128,6 @@ else if (_error is null)
         var response = await Mediator.Dispatch(command);
         if (response.Success)
         {
-            if (command is TicketCommentAddCommand)
-            {
-                _comment = "";
-            }
-
             await Load();
         }
         else
@@ -142,6 +136,12 @@ else if (_error is null)
         }
 
         _busy = false;
+    }
+
+    private async Task CommentAdded()
+    {
+        _comment = new();
+        await Load();
     }
 
     private RenderFragment ActionButton(string testId, string text, AuthorizeRequestResponse? access, Func<Task> onClick) => __builder =>

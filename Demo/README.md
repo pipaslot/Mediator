@@ -49,7 +49,7 @@ File downloads and the CSV export are plain links, so they are HTTP GET requests
 - **There is no HTTP boundary between the UI and the handlers.** `UseAuthorization()` therefore runs for every call. `UseDirectHttpCallProtection()` guards the HTTP endpoint only, a component on the server can call such an action.
 - **Scoped services live as long as the circuit** and are shared by all its mediator calls.
 - **UI middlewares must keep their state per scope**, a singleton is shared by all users. This is why the demo registers `Use<ActionEventsMiddleware>()` and not `UseActionEvents()`.
-- **Errors are not shown as notifications.** A call refused by authorization or validation raises a notification toast only over HTTP. Pages show errors from the response, which works in every mode.
+- **Errors are not shown as notifications.** A call refused by authorization or validation raises a notification toast only over HTTP. Pages show errors from the response, which works in every mode. Forms ([MediatorForm](Demo.Client/Components/MediatorForm.razor)) do it for you. Success is the other way round: [SuccessNotificationMiddleware](Demo.Server/MediatorMiddlewares/SuccessNotificationMiddleware.cs) adds a generic notification to every root command which did not report its own, and the receiver shows it in every mode.
 - **Notifications of nested calls would be received twice**, so the notification receiver runs [for root calls only](Demo.Client/DemoMediatorExtensions.cs).
 
 ### Components running in the browser (`WebAssembly`, `Auto`)
@@ -92,6 +92,7 @@ Pattern for actions: `{Domain}{Subdomain?}{Action?}{Command|Query}`. The noun co
 | Command: changes state | `Command` | `IMessage` if nothing meaningful is returned | `TicketCreateCommand`, `TicketCommentAddCommand`, `TicketCloseCommand` |
 | Handler | `{Action}Handler` | `IMessageHandler<>` / `IRequestHandler<,>` | `TicketCloseCommandHandler` |
 | Data carried by an action or returned by a query | `Dto` | – | `TicketListItemDto`, `TicketDetailDto`, `TicketAttachmentUploadDto` |
+| FluentValidation rules of a DTO, next to it in Contracts | `{Dto}Validator` | `AbstractValidator<>` | `TicketCreateDtoValidator` |
 | Routable page | `Page` | – | `TicketListPage`, `TicketDetailPage` |
 | Mediator middleware / exception handler | `Middleware` / `ExceptionHandler` | `IMediatorMiddleware` / `IMediatorExceptionHandler` | `AuditMiddleware`, `ValidationExceptionHandler` |
 
@@ -100,9 +101,9 @@ One type per file, and the file is named after the type. An action and its handl
 ### Adding an action
 
 1. `Demo.Contracts/<Module>/<Name>Command.cs` or `<Name>Query.cs`. Declare an authorization attribute, or leave it to the handler when the decision depends on data.
-2. If the action carries or returns more than a primitive, add a `<Name>Dto.cs` next to it.
+2. If the action carries or returns more than a primitive, add a `<Name>Dto.cs` next to it. Data of a form is a mutable DTO carried by the command, with a `[Display]` name on every field and a `<Name>DtoValidator.cs`. Its rules need no custom messages, the display name is used in them. The form validates it in the browser and `ValidationMiddleware` again on the server, both find the validator by the type.
 3. `Demo.Server/Handlers/<Module>/<Name>Handler.cs`. Data access goes through Infrastructure. Handlers do not call each other directly, they send a nested action through `IMediator`.
-4. Call it from a page with `Mediator.Dispatch` / `Mediator.Execute`. Handlers and actions are registered by assembly scan in `Program.cs`, so no registration is needed.
+4. Call it from a page with `Mediator.Dispatch` / `Mediator.Execute`, a form through `<MediatorForm Send="..." OnSuccess="...">`. Handlers, actions and validators are registered by assembly scan in `Program.cs`, so no registration is needed.
 
 ## End-to-end tests
 

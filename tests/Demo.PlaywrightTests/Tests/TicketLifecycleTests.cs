@@ -1,7 +1,7 @@
 namespace Demo.PlaywrightTests.Tests;
 
 /// <summary>
-/// One ticket handled by two users: upload, assignment, notification raised by a nested call and authorization
+/// One ticket handled by two users: upload, assignment, success notifications (generic and raised by a nested call) and authorization
 /// depending on the state of the ticket
 /// </summary>
 public class TicketLifecycleTests : BaseTest
@@ -20,6 +20,8 @@ public class TicketLifecycleTests : BaseTest
         var queue = new TicketListPage(agentPage);
         await queue.Row(title).GetByTestId("assign").ClickAsync();
         await Expect(queue.Row(title).GetByTestId("ticket-assignee")).ToHaveTextAsync(Users.Agent);
+        // A command without its own success notification gets the generic one
+        await Expect(agentPage.Toast("Changes were saved.")).ToHaveCountAsync(1);
         var agentDetail = await queue.Open(title);
         await agentDetail.AddComment("Restart the printer, please.");
         await agentDetail.CloseButton.ClickAsync();

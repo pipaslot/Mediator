@@ -6,65 +6,48 @@
 
 <h3>New ticket</h3>
 
-@if (_errors.Length > 0)
-{
-    <div class="alert alert-danger" role="alert" data-testid="error">
-        @foreach (var error in _errors)
-        {
-            <div>@error</div>
-        }
-    </div>
-}
-
-<form @onsubmit="Create">
+<MediatorForm Model="_input" Send="Create" OnSuccess="@(() => Navigation.NavigateTo(""))">
     <div class="mb-3">
         <label class="form-label" for="title">Title</label>
-        <input class="form-control" id="title" data-testid="title" @bind="_title"/>
+        <InputText class="form-control" id="title" data-testid="title" @bind-Value="_input.Title"/>
+        <ValidationMessage For="() => _input.Title"/>
     </div>
     <div class="mb-3">
         <label class="form-label" for="description">Description</label>
-        <textarea class="form-control" id="description" rows="4" data-testid="description" @bind="_description"></textarea>
+        <InputTextArea class="form-control" id="description" rows="4" data-testid="description" @bind-Value="_input.Description"/>
     </div>
     <div class="mb-3">
         <label class="form-label" for="attachment">Attachment (optional, up to @(TicketAttachmentUploadDto.MaxSize / 1024 / 1024) MB)</label>
-        <InputFile class="form-control" id="attachment" data-testid="attachment" OnChange="e => _file = e.File"/>
+        <InputFile class="form-control" id="attachment" data-testid="attachment" OnChange="SelectFile"/>
+        @if (_fileError is not null)
+        {
+            <div class="validation-message">@_fileError</div>
+        }
     </div>
-    <button type="submit" class="btn btn-primary" data-testid="create" disabled="@_saving">Create</button>
-</form>
+    <button type="submit" class="btn btn-primary" data-testid="create">Create</button>
+</MediatorForm>
 
 @code {
-    private string _title = "";
-    private string _description = "";
+    private readonly TicketCreateDto _input = new();
     private IBrowserFile? _file;
-    private bool _saving;
-    private string[] _errors = [];
+    private string? _fileError;
 
-    private async Task Create()
+    private void SelectFile(InputFileChangeEventArgs e)
     {
-        _errors = [];
-        if (_file?.Size > TicketAttachmentUploadDto.MaxSize)
-        {
-            _errors = [$"Attachment can not be bigger than {TicketAttachmentUploadDto.MaxSize / 1024 / 1024} MB."];
-            return;
-        }
+        // Checked on selection, because the file is not a part of the validated model. The server checks it again while reading.
+        _file = e.File.Size > TicketAttachmentUploadDto.MaxSize ? null : e.File;
+        _fileError = _file is null ? $"Attachment can not be bigger than {TicketAttachmentUploadDto.MaxSize / 1024 / 1024} MB." : null;
+    }
 
-        _saving = true;
+    private async Task<IMediatorResponse> Create()
+    {
         // The default limit of OpenReadStream is much lower than the one of this application
         await using var content = _file?.OpenReadStream(TicketAttachmentUploadDto.MaxSize);
         var attachment = _file is null || content is null
             ? null
             : new TicketAttachmentUploadDto(_file.Name, _file.ContentType, content);
 
-        var response = await Mediator.Dispatch(new TicketCreateCommand(_title, _description, attachment));
-        _saving = false;
-        if (response.Success)
-        {
-            Navigation.NavigateTo("");
-        }
-        else
-        {
-            _errors = response.GetErrorMessages().ToArray();
-        }
+        return await Mediator.Dispatch(new TicketCreateCommand(_input, attachment));
     }
 
 }

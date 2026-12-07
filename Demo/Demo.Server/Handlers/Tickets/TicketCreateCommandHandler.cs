@@ -15,7 +15,7 @@ public class TicketCreateCommandHandler(TicketStore store, CurrentUser user, INo
         var attachment = action.Attachment is null
             ? null
             : await Read(action.Attachment, cancellationToken);
-        var id = store.Create(user.Name, action.Title.Trim(), action.Description, attachment);
+        var id = store.Create(user.Name, action.Data.Title.Trim(), action.Data.Description, attachment);
         notifications.AddSuccess($"Ticket #{id} was created.");
     }
 
