@@ -3,7 +3,9 @@ using Demo.Server;
 using Demo.Server.Auth;
 using Demo.Server.Components;
 using Demo.Server.MediatorMiddlewares;
+using Demo.Server.Tickets;
 using Demo.Shared;
+using Demo.Shared.Tickets;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -49,8 +51,13 @@ mediator
     // Authorize every call, not only the HTTP ones: in-process calls from UI components carry user input too
     .UseAuthorization()
     .Use<CallStackLoggerMiddleware>()
-    .Use<ValidatorMiddleware>();
+    .Use<ValidatorMiddleware>()
+    .UseWhenAction<NotifyCustomer>(s => s.UseDirectHttpCallProtection())
+    .UseWhenAction<ITicketCommand>(s => s.Use<AuditMiddleware>());
 ////////
+
+services.AddSingleton<TicketStore>();
+services.AddScoped<CurrentUser>();
 
 // Must follow AddMediatorServer, which registers an accessor reading HttpContext only
 services.AddScoped<CircuitUser>();

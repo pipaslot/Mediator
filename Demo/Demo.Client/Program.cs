@@ -1,6 +1,7 @@
 using Demo.Client;
 using Demo.Shared;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using Pipaslot.Mediator;
 using Pipaslot.Mediator.Http;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
@@ -16,8 +17,13 @@ services.AddMediatorClient(o =>
         o.Endpoint = Constants.CustomMediatorUrl;
         o.IgnoreReadOnlyProperties = true;
         o.AddContextAccessor = false; // Reduce overhead per every mediator call
+        // Deserialize only known types. Result types of the actions are trusted automatically, but not
+        // the implementations of interfaces nested in them, like the items of the ticket timeline.
+        o.AddCredibleResultAssemblyOf<IHttpGetAllowed>();
     })
     .AddActionsFromAssemblyOf<IHttpGetAllowed>()
+    // A cancelled HTTP call is expected, not an unexpected error
+    .AddExceptionHandler<OperationCanceledExceptionHandler>()
     .AddDemoUiMediatorFeatures();
 ////////
 

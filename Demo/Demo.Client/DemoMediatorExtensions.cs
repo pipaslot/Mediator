@@ -1,4 +1,5 @@
 using Demo.Client.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Configuration;
 using Pipaslot.Mediator.Middlewares;
@@ -15,7 +16,11 @@ public static class DemoMediatorExtensions
     {
         configurator
             .AddPipelineForAuthorizationRequest(p => p.Use<AuthCacheMediatorMiddleware>())
-            .UseNotificationReceiver()
+            // Root calls only. Notifications of a nested call are propagated to its parent, so on the server they would
+            // be received twice. The context accessor is not registered on the client, where no call is nested.
+            .UseWhen(
+                (_, services) => services.GetService<IMediatorContextAccessor>() is not { ContextStack.Count: > 1 },
+                s => s.UseNotificationReceiver())
             .UseWhenAction<IRequest>(s => s.Use<CancellationOnNavigationMediatorMiddleware>())
             // Not UseActionEvents(): it registers a singleton, which on the server would be shared by all users
             .Use<ActionEventsMiddleware>();

@@ -12,8 +12,9 @@ public class ValidatorMiddleware : IMediatorMiddleware
             var errors = validable.Validate();
             if (errors.Any())
             {
-                context.AddException(new ValidationException(errors));
-                return;
+                // Thrown, not just recorded into the context: only a thrown exception reaches the exception handler
+                // which turns the errors into messages of the response
+                throw new ValidationException(errors);
             }
         }
 
