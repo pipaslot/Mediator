@@ -33,14 +33,15 @@ public class ValidationAndAuthorizationTests : BaseTest
     }
 
     [Test]
-    public async Task InternalAction_DirectHttpCall_Rejected()
+    public async Task InternalAction_DirectHttpCall_RejectedWithGenericMessage()
     {
         await new LoginPage(Page).SignIn(Users.Customer);
         await using var client = await MediatorClient.For(Page);
 
         var response = await client.Mediator.Dispatch(new Demo.Contracts.Tickets.TicketCustomerNotifyCommand(1));
 
+        // The detail of an unexpected exception stays in the server log
         response.Success.ShouldBeFalse();
-        response.GetErrorMessage().ShouldContain("can not be executed directly");
+        response.GetErrorMessage().ShouldBe("An unexpected error occurred while processing the request.");
     }
 }

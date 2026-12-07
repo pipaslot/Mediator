@@ -3,6 +3,7 @@
 @using Demo.Server.Infrastructure.Identity
 @using Microsoft.AspNetCore.Authentication
 @inject NavigationManager Navigation
+@inject UserSessionStore Sessions
 
 <PageTitle>Sign in</PageTitle>
 
@@ -33,7 +34,9 @@
             return;
         }
 
-        await HttpContext.SignInAsync(DemoUsers.CreatePrincipal(Username));
+        // Signing in over an existing session ends it, so the circuits of the previous user do not keep running
+        Sessions.Revoke(HttpContext.User);
+        await HttpContext.SignInAsync(DemoUsers.CreatePrincipal(Username, Sessions.Start(Username)));
         // A full page load, so that a new circuit or WebAssembly runtime starts with the new identity
         Navigation.NavigateTo("/", forceLoad: true);
     }

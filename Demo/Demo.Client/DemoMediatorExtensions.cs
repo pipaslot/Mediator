@@ -18,15 +18,23 @@ public static class DemoMediatorExtensions
         configurator
             .AddPipelineForAuthorizationRequest(p => p.Use<AuthCacheMediatorMiddleware>())
             // Root calls only. Notifications of a nested call are propagated to its parent, so on the server they would
-            // be received twice. The context accessor is not registered on the client, where no call is nested.
-            .UseWhen(
-                (_, services) => services.GetService<IMediatorContextAccessor>() is not { ContextStack.Count: > 1 },
-                s => s.UseNotificationReceiver())
-            .UseWhenAction<IRequest>(s => s.Use<CancellationOnNavigationMediatorMiddleware>())
+            // be received twice.
+            .UseWhen((_, services) => IsRootCall(services), s => s.UseNotificationReceiver())
+            // Root calls only. A nested request runs inside a command, which must not be stopped halfway by leaving the page.
+            .UseWhen((action, services) => action is IRequest && IsRootCall(services),
+                s => s.Use<CancellationOnNavigationMediatorMiddleware>())
             // The search shows its own progress with a cancel button, which the global spinner would cover.
             // Not UseActionEvents(): it registers a singleton, which on the server would be shared by all users
             // TODO: replace by UseActionEvents() once released to version 10
             .UseWhen(action => action is not TicketSearchQuery, s => s.Use<ActionEventsMiddleware>());
         return configurator;
+    }
+
+    /// <summary>
+    /// The context accessor is not registered on the WebAssembly client, where no call is nested
+    /// </summary>
+    private static bool IsRootCall(IServiceProvider services)
+    {
+        return services.GetService<IMediatorContextAccessor>() is not { ContextStack.Count: > 1 };
     }
 }

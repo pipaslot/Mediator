@@ -1,7 +1,9 @@
 @page "/Account/Logout"
 @attribute [ExcludeFromInteractiveRouting]
 @using Microsoft.AspNetCore.Authentication
+@using Demo.Server.Infrastructure.Identity
 @inject NavigationManager Navigation
+@inject UserSessionStore Sessions
 
 <PageTitle>Sign out</PageTitle>
 
@@ -18,6 +20,8 @@
 
     private async Task SignOut()
     {
+        // Revoked on the server too: other tabs, their circuits and any copy of the cookie lose the identity
+        Sessions.Revoke(HttpContext.User);
         await HttpContext.SignOutAsync();
         Navigation.NavigateTo("/", forceLoad: true);
     }

@@ -17,10 +17,14 @@ public static class DemoUsers
         ["admin"] = Roles.Admin
     };
 
-    public static ClaimsPrincipal CreatePrincipal(string name)
+    public static ClaimsPrincipal CreatePrincipal(string name, string sessionId)
     {
         var identity = new ClaimsIdentity(
-            [new Claim(ClaimTypes.Name, name), new Claim(ClaimTypes.Role, RolesByName[name])],
+            [
+                new Claim(ClaimTypes.Name, name),
+                new Claim(ClaimTypes.Role, RolesByName[name]),
+                new Claim(UserSessionStore.SessionIdClaim, sessionId)
+            ],
             CookieAuthenticationDefaults.AuthenticationScheme);
         return new ClaimsPrincipal(identity);
     }

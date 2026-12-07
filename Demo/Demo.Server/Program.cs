@@ -8,6 +8,7 @@ using Demo.Server.Infrastructure.Tickets;
 using Demo.Server.MediatorExceptionHandlers;
 using Demo.Server.MediatorMiddlewares;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Pipaslot.Mediator;
@@ -27,9 +28,26 @@ services.AddHttpContextAccessor();
 
 // A cookie works for prerendering, for the SignalR circuit and for same-origin fetch from WebAssembly
 services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(o => o.LoginPath = "/Account/Login");
+    .AddCookie(o =>
+    {
+        o.LoginPath = "/Account/Login";
+        // Reject the cookie of a signed out session, also when it is replayed from another tab or device
+        o.Events.OnValidatePrincipal = context =>
+        {
+            var sessions = context.HttpContext.RequestServices.GetRequiredService<UserSessionStore>();
+            if (context.Principal is not null && !sessions.IsActive(context.Principal))
+            {
+                context.RejectPrincipal();
+            }
+
+            return Task.CompletedTask;
+        };
+    });
 services.AddAuthorization();
 services.AddCascadingAuthenticationState();
+services.AddSingleton<UserSessionStore>();
+// A circuit learns that its session was signed out elsewhere
+services.AddScoped<AuthenticationStateProvider, SessionRevalidatingAuthenticationStateProvider>();
 
 //////// Mediator implementation
 var mediator = services.AddMediatorServer(o =>
@@ -42,8 +60,9 @@ var mediator = services.AddMediatorServer(o =>
     .AddHandlersFromAssemblyOf<Program>()
     .AddExceptionHandler<OperationCanceledExceptionHandler>()
     .AddExceptionHandler<AuthorizationExceptionHandler>()
-    .AddExceptionHandler<ValidationExceptionHandler>()
-    .AddExceptionHandler<LegacyExceptionMessageHandler>();
+    // Other exceptions reach the client as a generic message, their detail goes to the log only.
+    // Do not register LegacyExceptionMessageHandler: it would send internal exception messages to the client.
+    .AddExceptionHandler<ValidationExceptionHandler>();
 // Log all unhandled exceptions via ILogger.
 mediator.UseExceptionLogging();
 mediator
