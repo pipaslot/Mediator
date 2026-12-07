@@ -4,9 +4,9 @@ A small helpdesk built as a Blazor Web App. Customers create tickets with attach
 
 | Project | Content |
 |---|---|
-| `Demo.Shared` | actions and their results |
+| `Demo.Contracts` | actions (commands and queries) and the DTOs they carry |
 | `Demo.Client` | pages, components and UI mediator middlewares, `AddMediatorClient` |
-| `Demo.Server` | host, handlers, server mediator middlewares, cookie authentication, in-memory data, `AddMediatorServer` |
+| `Demo.Server` | host, handlers, infrastructure (in-memory data, identity), server mediator middlewares, `AddMediatorServer` |
 
 ## Run it
 
@@ -43,7 +43,7 @@ File downloads and the CSV export are plain links, so they are HTTP GET requests
 
 ### Components running on the server (`Server`, `Auto`, prerendering)
 
-- **There is no current `HttpContext` inside a circuit.** The accessor registered by `AddMediatorServer` reads the user from it, so the demo replaces `IClaimPrincipalAccessor` by [CircuitClaimPrincipalAccessor](Demo.Server/Auth/CircuitClaimPrincipalAccessor.cs).
+- **There is no current `HttpContext` inside a circuit.** The accessor registered by `AddMediatorServer` reads the user from it, so the demo replaces `IClaimPrincipalAccessor` by [CircuitClaimPrincipalAccessor](Demo.Server/Infrastructure/Identity/CircuitClaimPrincipalAccessor.cs).
 - **The user of a circuit does not change with the cookie.** Signing in and out are static pages which reload the application. The demo does not end the circuit of an expired or revoked cookie; use `RevalidatingServerAuthenticationStateProvider` for that.
 - **There is no HTTP boundary between the UI and the handlers.** `UseAuthorization()` therefore runs for every call. `UseDirectHttpCallProtection()` guards the HTTP endpoint only, a component on the server can call such an action.
 - **Scoped services live as long as the circuit** and are shared by all its mediator calls.
@@ -55,7 +55,7 @@ File downloads and the CSV export are plain links, so they are HTTP GET requests
 
 - **Everything shipped to the browser is public and can be changed.** Handlers stay on the server, which authorizes and validates every call.
 - **Actions and results have to survive serialization.** Implementations of interfaces nested in a result must be trusted explicitly, see `AddCredibleResultAssemblyOf` in [Program.cs](Demo.Client/Program.cs). Such a mistake does not show up in the `Server` mode.
-- **The HTTP endpoint is authenticated by a cookie, so CSRF matters.** The cookie is `SameSite=Lax` (the ASP.NET Core default), which keeps it out of cross-site POST requests but not out of a followed link. Only the read-only downloads are therefore [allowed over GET](Demo.Shared/IHttpGetAllowed.cs).
+- **The HTTP endpoint is authenticated by a cookie, so CSRF matters.** The cookie is `SameSite=Lax` (the ASP.NET Core default), which keeps it out of cross-site POST requests but not out of a followed link. Only the read-only downloads are therefore [allowed over GET](Demo.Contracts/IHttpGetAllowed.cs).
 - **Every call is a HTTP request,** authorization queries (`Authorize`, `IsAuthorized`) included. The demo caches the answers which depend on the identity only.
 
 ### Prerendering and `Auto`
@@ -63,6 +63,45 @@ File downloads and the CSV export are plain links, so they are HTTP GET requests
 - **Services used by components must be registered in both hosts.** The shared UI middlewares are added by `AddDemoUiMediatorFeatures()` on both sides.
 - **Location changing handlers do not work while prerendering,** so cancellation on navigation starts after the first interactive render.
 - **Data loaded while prerendering are requested again** unless persisted. The ticket list uses `[PersistentState]`, the other pages load twice.
+
+## Structure and naming
+
+The demo is meant as a template for applications built on the mediator. The layers are folders here. A larger application turns the same folders into projects without renaming anything (`Contracts`, `Handlers`, `Data`, `Infrastructure`, `Web`).
+
+### Layers
+
+| Layer | Where | Content | May depend on |
+|---|---|---|---|
+| Contracts | `Demo.Contracts` | commands, queries, DTOs, enums, role names. Shipped to the browser, so nothing secret and no server logic | the mediator only |
+| Handlers | `Demo.Server/Handlers/<Module>/` | one handler per action, plus module helpers used only by handlers (e.g. `TicketPolicies`) | Contracts, Infrastructure |
+| Infrastructure | `Demo.Server/Infrastructure/<Module>/` | data access (`TicketStore` in place of a database), the current user and identity plumbing, shared exceptions. Knows nothing about actions or handlers | Contracts (DTOs only) |
+| Mediator pipeline | `Demo.Server/MediatorMiddlewares/`, `Demo.Server/MediatorExceptionHandlers/` | cross-cutting behavior of every call: validation, audit, error translation | everything above |
+| UI | `Demo.Client/Modules/<Module>/{Pages,Components}/`; shared `Layout/`, `Components/`, `MediatorMiddlewares/` | pages and components; they talk to the server only through `IMediator` and Contracts | Contracts |
+| Host | `Demo.Server/Program.cs` | registrations and the HTTP pipeline | everything |
+
+The module names (`Tickets`, `Identity`) are repeated in every layer, so all code of one module is found by the same folder name. Namespaces always match folders.
+
+### Naming
+
+Pattern for actions: `{Domain}{Subdomain?}{Action?}{Command|Query}`. The noun comes first and the verb second, so related actions sort together.
+
+| Kind | Suffix | Implements | Example |
+|---|---|---|---|
+| Query: reads, returns data, no side effects | `Query` | `IRequest<TResult>` | `TicketListQuery`, `TicketDetailQuery`, `TicketAttachmentDownloadQuery` |
+| Command: changes state | `Command` | `IMessage` if nothing meaningful is returned | `TicketCreateCommand`, `TicketCommentAddCommand`, `TicketCloseCommand` |
+| Handler | `{Action}Handler` | `IMessageHandler<>` / `IRequestHandler<,>` | `TicketCloseCommandHandler` |
+| Data carried by an action or returned by a query | `Dto` | – | `TicketListItemDto`, `TicketDetailDto`, `TicketAttachmentUploadDto` |
+| Routable page | `Page` | – | `TicketListPage`, `TicketDetailPage` |
+| Mediator middleware / exception handler | `Middleware` / `ExceptionHandler` | `IMediatorMiddleware` / `IMediatorExceptionHandler` | `AuditMiddleware`, `ValidationExceptionHandler` |
+
+One type per file, and the file is named after the type. An action and its handler are never in the same file. They live in different projects, because only the action is shipped to the browser.
+
+### Adding an action
+
+1. `Demo.Contracts/<Module>/<Name>Command.cs` or `<Name>Query.cs`. Declare an authorization attribute, or leave it to the handler when the decision depends on data.
+2. If the action carries or returns more than a primitive, add a `<Name>Dto.cs` next to it.
+3. `Demo.Server/Handlers/<Module>/<Name>Handler.cs`. Data access goes through Infrastructure. Handlers do not call each other directly, they send a nested action through `IMediator`.
+4. Call it from a page with `Mediator.Dispatch` / `Mediator.Execute`. Handlers and actions are registered by assembly scan in `Program.cs`, so no registration is needed.
 
 ## End-to-end tests
 
