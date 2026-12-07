@@ -12,7 +12,7 @@ public static class TicketPolicies
     /// <summary>
     /// The ticket exists and the user is its owner or a member of the staff, plus rules specific for the action
     /// </summary>
-    public static IPolicy Access(TicketStore store, CurrentUser user, int ticketId, Func<TicketSummary, Rule[]>? extra = null)
+    public static IPolicy Access(TicketStore store, CurrentUser user, int ticketId, Func<TicketListItemDto, Rule[]>? extra = null)
     {
         var ticket = store.Find(ticketId);
         if (ticket is null)

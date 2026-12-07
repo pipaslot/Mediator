@@ -2,12 +2,12 @@ using Microsoft.AspNetCore.Http;
 using Pipaslot.Mediator.Http;
 using System.Net.Http.Headers;
 
-namespace Demo.Contracts.Tickets;
+namespace Demo.Contracts;
 
 /// <summary>
 /// Written into the HTTP response as a file instead of the JSON envelope
 /// </summary>
-public record FileDownload(string FileName, string ContentType, byte[] Content) : IMediatorHttpResult
+public record FileDownloadDto(string FileName, string ContentType, byte[] Content) : IMediatorHttpResult
 {
     public async Task ApplyAsync(HttpContext httpContext, CancellationToken cancellationToken)
     {

@@ -21,8 +21,8 @@
     <p data-testid="ticket-description">@detail.Description</p>
 
     <div class="d-flex flex-wrap gap-3 mb-3">
-        @ActionButton("assign", "Assign to me", _assign, () => Run(new AssignTicket(Id)))
-        @ActionButton("close", "Close ticket", _close, () => Run(new CloseTicket(Id)))
+        @ActionButton("assign", "Assign to me", _assign, () => Run(new TicketAssignCommand(Id)))
+        @ActionButton("close", "Close ticket", _close, () => Run(new TicketCloseCommand(Id)))
     </div>
 
     @if (detail.Attachments.Length > 0)
@@ -33,7 +33,7 @@
             {
                 @* The download attribute also keeps the Blazor router from handling the link *@
                 <li>
-                    <a href="@UrlFormatter.FormatHttpGet(new DownloadAttachment(Id, attachment.Id))" download="@attachment.FileName">@attachment.FileName</a>
+                    <a href="@UrlFormatter.FormatHttpGet(new TicketAttachmentDownloadQuery(Id, attachment.Id))" download="@attachment.FileName">@attachment.FileName</a>
                     <small class="text-muted">(@attachment.Size B)</small>
                 </li>
             }
@@ -48,13 +48,13 @@
                 <small class="text-muted">@Time(item.At) @item.Author</small>
                 @switch (item)
                 {
-                    case StatusChanged changed:
+                    case TicketStatusChangedDto changed:
                         <div>Status changed to <strong>@changed.Status</strong></div>
                         break;
-                    case CommentAdded comment:
+                    case TicketCommentAddedDto comment:
                         <div data-testid="comment">@comment.Text</div>
                         break;
-                    case AttachmentAdded added:
+                    case TicketAttachmentAddedDto added:
                         <div>Attached <em>@added.FileName</em></div>
                         break;
                 }
@@ -62,7 +62,7 @@
         }
     </ul>
 
-    <form class="mb-4" @onsubmit="() => Run(new AddComment(Id, _comment))">
+    <form class="mb-4" @onsubmit="() => Run(new TicketCommentAddCommand(Id, _comment))">
         <textarea class="form-control mb-2" rows="2" placeholder="Add a comment" data-testid="comment-text"
                   disabled="@(_addComment?.IsAllowed != true)" @bind="_comment"></textarea>
         <button type="submit" class="btn btn-primary" data-testid="add-comment"
@@ -87,7 +87,7 @@ else if (_error is null)
 }
 
 @code {
-    private TicketDetail? _detail;
+    private TicketDetailDto? _detail;
     private AuthorizeRequestResponse? _assign;
     private AuthorizeRequestResponse? _close;
     private AuthorizeRequestResponse? _addComment;
@@ -107,7 +107,7 @@ else if (_error is null)
 
     private async Task Load()
     {
-        var response = await Mediator.Execute(new GetTicketDetail(Id));
+        var response = await Mediator.Execute(new TicketDetailQuery(Id));
         if (!response.Success)
         {
             _detail = null;
@@ -116,9 +116,9 @@ else if (_error is null)
         }
 
         // The server decides what the user can do now. The same rules are enforced when the command is sent.
-        _assign = await Mediator.Authorize(new AssignTicket(Id));
-        _close = await Mediator.Authorize(new CloseTicket(Id));
-        _addComment = await Mediator.Authorize(new AddComment(Id, ""));
+        _assign = await Mediator.Authorize(new TicketAssignCommand(Id));
+        _close = await Mediator.Authorize(new TicketCloseCommand(Id));
+        _addComment = await Mediator.Authorize(new TicketCommentAddCommand(Id, ""));
         _detail = response.Result;
     }
 
@@ -129,7 +129,7 @@ else if (_error is null)
         var response = await Mediator.Dispatch(command);
         if (response.Success)
         {
-            if (command is AddComment)
+            if (command is TicketCommentAddCommand)
             {
                 _comment = "";
             }

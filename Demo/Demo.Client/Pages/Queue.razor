@@ -33,14 +33,14 @@ else
 }
 
 @code {
-    private TicketSummary[]? _tickets;
+    private TicketListItemDto[]? _tickets;
     private string? _error;
 
     protected override Task OnInitializedAsync() => Load();
 
     private async Task Load()
     {
-        var response = await Mediator.Execute(new GetAgentQueue());
+        var response = await Mediator.Execute(new TicketQueueQuery());
         if (response.Success)
         {
             _tickets = response.Result;
@@ -54,7 +54,7 @@ else
     private async Task Assign(int ticketId)
     {
         _error = null;
-        var response = await Mediator.Dispatch(new AssignTicket(ticketId));
+        var response = await Mediator.Dispatch(new TicketAssignCommand(ticketId));
         if (!response.Success)
         {
             _error = response.GetErrorMessage();

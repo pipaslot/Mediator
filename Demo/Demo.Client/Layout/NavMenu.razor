@@ -35,7 +35,7 @@
     protected override async Task OnInitializedAsync()
     {
         // Depends on the identity only, so the answer is cached for the next time
-        _showQueue = await Mediator.IsAuthorized(new GetAgentQueue());
+        _showQueue = await Mediator.IsAuthorized(new TicketQueueQuery());
     }
 
     private void ToggleNavMenu()

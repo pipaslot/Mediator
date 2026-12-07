@@ -26,7 +26,7 @@
         <textarea class="form-control" id="description" rows="4" data-testid="description" @bind="_description"></textarea>
     </div>
     <div class="mb-3">
-        <label class="form-label" for="attachment">Attachment (optional, up to @(AttachmentUpload.MaxSize / 1024 / 1024) MB)</label>
+        <label class="form-label" for="attachment">Attachment (optional, up to @(TicketAttachmentUploadDto.MaxSize / 1024 / 1024) MB)</label>
         <InputFile class="form-control" id="attachment" data-testid="attachment" OnChange="e => _file = e.File"/>
     </div>
     <button type="submit" class="btn btn-primary" data-testid="create" disabled="@_saving">Create</button>
@@ -42,20 +42,20 @@
     private async Task Create()
     {
         _errors = [];
-        if (_file?.Size > AttachmentUpload.MaxSize)
+        if (_file?.Size > TicketAttachmentUploadDto.MaxSize)
         {
-            _errors = [$"Attachment can not be bigger than {AttachmentUpload.MaxSize / 1024 / 1024} MB."];
+            _errors = [$"Attachment can not be bigger than {TicketAttachmentUploadDto.MaxSize / 1024 / 1024} MB."];
             return;
         }
 
         _saving = true;
         // The default limit of OpenReadStream is much lower than the one of this application
-        await using var content = _file?.OpenReadStream(AttachmentUpload.MaxSize);
+        await using var content = _file?.OpenReadStream(TicketAttachmentUploadDto.MaxSize);
         var attachment = _file is null || content is null
             ? null
-            : new AttachmentUpload(_file.Name, _file.ContentType, content);
+            : new TicketAttachmentUploadDto(_file.Name, _file.ContentType, content);
 
-        var response = await Mediator.Dispatch(new CreateTicket(_title, _description, attachment));
+        var response = await Mediator.Dispatch(new TicketCreateCommand(_title, _description, attachment));
         _saving = false;
         if (response.Success)
         {

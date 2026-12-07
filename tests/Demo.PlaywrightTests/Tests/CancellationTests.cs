@@ -22,7 +22,7 @@ public class CancellationTests : BaseTest
         await Page.NavigateByMenu("tickets/new");
 
         await using var client = await MediatorClient.For(Page);
-        await Assert.That(async () => (await client.Mediator.ExecuteUnhandled(new GetCancelledSearches())).Contains(query))
+        await Assert.That(async () => (await client.Mediator.ExecuteUnhandled(new TicketSearchCancelledListQuery())).Contains(query))
             .Eventually(contains => contains.IsTrue(), TimeSpan.FromSeconds(5));
     }
 }

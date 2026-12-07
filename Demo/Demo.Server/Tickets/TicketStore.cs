@@ -1,3 +1,4 @@
+using Demo.Contracts;
 using Demo.Contracts.Tickets;
 
 namespace Demo.Server.Tickets;
@@ -24,7 +25,7 @@ public class TicketStore
         Close(monitor, "bob");
     }
 
-    public TicketSummary? Find(int id)
+    public TicketListItemDto? Find(int id)
     {
         lock (_lock)
         {
@@ -33,7 +34,7 @@ public class TicketStore
     }
 
     /// <param name="owner">Return tickets of this customer only, or all of them when null</param>
-    public TicketSummary[] List(string? owner)
+    public TicketListItemDto[] List(string? owner)
     {
         lock (_lock)
         {
@@ -45,21 +46,21 @@ public class TicketStore
         }
     }
 
-    public TicketDetail GetDetail(int id)
+    public TicketDetailDto GetDetail(int id)
     {
         lock (_lock)
         {
             var ticket = _tickets[id];
-            return new TicketDetail(
+            return new TicketDetailDto(
                 ticket.ToSummary(),
                 ticket.Description,
                 [.. ticket.Timeline],
-                ticket.Attachments.Select(a => new AttachmentInfo(a.Id, a.File.FileName, a.File.Content.Length)).ToArray(),
+                ticket.Attachments.Select(a => new TicketAttachmentDto(a.Id, a.File.FileName, a.File.Content.Length)).ToArray(),
                 [.. ticket.History]);
         }
     }
 
-    public FileDownload? FindAttachment(int ticketId, Guid attachmentId)
+    public FileDownloadDto? FindAttachment(int ticketId, Guid attachmentId)
     {
         lock (_lock)
         {
@@ -67,16 +68,16 @@ public class TicketStore
         }
     }
 
-    public int Create(string owner, string title, string description, FileDownload? attachment)
+    public int Create(string owner, string title, string description, FileDownloadDto? attachment)
     {
         lock (_lock)
         {
             var ticket = new Ticket(++_lastId, owner, title, description, DateTime.UtcNow);
-            ticket.Timeline.Add(new StatusChanged(ticket.CreatedAt, owner, TicketStatus.New));
+            ticket.Timeline.Add(new TicketStatusChangedDto(ticket.CreatedAt, owner, TicketStatus.New));
             if (attachment is not null)
             {
                 ticket.Attachments.Add((Guid.NewGuid(), attachment));
-                ticket.Timeline.Add(new AttachmentAdded(ticket.CreatedAt, owner, attachment.FileName));
+                ticket.Timeline.Add(new TicketAttachmentAddedDto(ticket.CreatedAt, owner, attachment.FileName));
             }
 
             _tickets.Add(ticket.Id, ticket);
@@ -91,7 +92,7 @@ public class TicketStore
             var ticket = _tickets[id];
             ticket.AssignedTo = agent;
             ticket.Status = TicketStatus.Assigned;
-            ticket.Timeline.Add(new StatusChanged(DateTime.UtcNow, agent, ticket.Status));
+            ticket.Timeline.Add(new TicketStatusChangedDto(DateTime.UtcNow, agent, ticket.Status));
         }
     }
 
@@ -99,7 +100,7 @@ public class TicketStore
     {
         lock (_lock)
         {
-            _tickets[id].Timeline.Add(new CommentAdded(DateTime.UtcNow, author, text));
+            _tickets[id].Timeline.Add(new TicketCommentAddedDto(DateTime.UtcNow, author, text));
         }
     }
 
@@ -109,7 +110,7 @@ public class TicketStore
         {
             var ticket = _tickets[id];
             ticket.Status = TicketStatus.Closed;
-            ticket.Timeline.Add(new StatusChanged(DateTime.UtcNow, author, ticket.Status));
+            ticket.Timeline.Add(new TicketStatusChangedDto(DateTime.UtcNow, author, ticket.Status));
         }
     }
 
@@ -117,7 +118,7 @@ public class TicketStore
     {
         lock (_lock)
         {
-            _tickets[id].History.Add(new AuditEntry(DateTime.UtcNow, user, action));
+            _tickets[id].History.Add(new TicketAuditEntryDto(DateTime.UtcNow, user, action));
         }
     }
 
@@ -146,10 +147,10 @@ public class TicketStore
         public DateTime CreatedAt { get; } = createdAt;
         public string? AssignedTo { get; set; }
         public TicketStatus Status { get; set; }
-        public List<ITicketEvent> Timeline { get; } = [];
-        public List<(Guid Id, FileDownload File)> Attachments { get; } = [];
-        public List<AuditEntry> History { get; } = [];
+        public List<ITicketTimelineItemDto> Timeline { get; } = [];
+        public List<(Guid Id, FileDownloadDto File)> Attachments { get; } = [];
+        public List<TicketAuditEntryDto> History { get; } = [];
 
-        public TicketSummary ToSummary() => new(Id, Title, Owner, AssignedTo, Status, CreatedAt);
+        public TicketListItemDto ToSummary() => new(Id, Title, Owner, AssignedTo, Status, CreatedAt);
     }
 }

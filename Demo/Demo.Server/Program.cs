@@ -52,7 +52,7 @@ mediator
     .UseAuthorization()
     .Use<CallStackLoggerMiddleware>()
     .Use<ValidatorMiddleware>()
-    .UseWhenAction<NotifyCustomer>(s => s.UseDirectHttpCallProtection())
+    .UseWhenAction<TicketCustomerNotifyCommand>(s => s.UseDirectHttpCallProtection())
     .UseWhenAction<ITicketCommand>(s => s.Use<AuditMiddleware>());
 ////////
 

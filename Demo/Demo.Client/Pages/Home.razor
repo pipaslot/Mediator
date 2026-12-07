@@ -42,14 +42,14 @@ else
 @code {
     private string _query = "";
     private string? _error;
-    private TicketSummary[]? _found;
+    private TicketListItemDto[]? _found;
     private CancellationTokenSource? _search;
 
     /// <summary>
     /// Loaded during prerendering and handed over to the interactive component, so it is not requested twice
     /// </summary>
     [PersistentState]
-    public TicketSummary[]? Tickets { get; set; }
+    public TicketListItemDto[]? Tickets { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -58,7 +58,7 @@ else
             return;
         }
 
-        var response = await Mediator.Execute(new GetTickets());
+        var response = await Mediator.Execute(new TicketListQuery());
         if (response.Success)
         {
             Tickets = response.Result;
@@ -76,7 +76,7 @@ else
         _search = search;
         _error = null;
 
-        var response = await Mediator.Execute(new SearchTickets(_query), search.Token);
+        var response = await Mediator.Execute(new TicketSearchQuery(_query), search.Token);
 
         if (!search.IsCancellationRequested)
         {

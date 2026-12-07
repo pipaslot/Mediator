@@ -38,7 +38,7 @@ public class ValidationAndAuthorizationTests : BaseTest
         await new LoginPage(Page).SignIn(Users.Customer);
         await using var client = await MediatorClient.For(Page);
 
-        var response = await client.Mediator.Dispatch(new Demo.Contracts.Tickets.NotifyCustomer(1));
+        var response = await client.Mediator.Dispatch(new Demo.Contracts.Tickets.TicketCustomerNotifyCommand(1));
 
         response.Success.ShouldBeFalse();
         response.GetErrorMessage().ShouldContain("can not be executed directly");

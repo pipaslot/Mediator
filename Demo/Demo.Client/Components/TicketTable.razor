@@ -32,10 +32,10 @@
 
 @code {
     [Parameter, EditorRequired]
-    public TicketSummary[] Tickets { get; set; } = [];
+    public TicketListItemDto[] Tickets { get; set; } = [];
 
     /// <summary>Optional content of the last column</summary>
     [Parameter]
-    public RenderFragment<TicketSummary>? Actions { get; set; }
+    public RenderFragment<TicketListItemDto>? Actions { get; set; }
 
 }
