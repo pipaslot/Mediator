@@ -179,25 +179,20 @@ public static class MiddlewareRegistratorExtensions
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Registered as a singleton, so the events cover every action of the application - subscribe by injecting
-    /// <see cref="ActionEventsMiddleware"/>. Typically used on a client to drive a global loading indicator.
+    /// Registered as scoped, so the events cover the actions of one DI scope - one circuit or one request on a server,
+    /// the whole application in Blazor WebAssembly. Subscribe by injecting <see cref="ActionEventsMiddleware"/> from the
+    /// same scope which dispatches the actions. Typically used to drive a global loading indicator.
     /// </para>
     /// <para>
-    /// Use it only where the application serves a single user, such as Blazor WebAssembly or a desktop application. On a
-    /// server (Blazor Server, the InteractiveServer render mode, prerendering) all users share the one instance: events
-    /// raised by one user's actions reach the subscribers of every other user, including the actions in the event
-    /// arguments, and <see cref="ActionEventsMiddleware.ProcessingStarted"/> and
-    /// <see cref="ActionEventsMiddleware.ProcessingCompleted"/> follow the running actions of all users together.
-    /// </para>
-    /// <para>
-    /// There, register <c>Use&lt;ActionEventsMiddleware&gt;()</c> instead of this method. It is scoped, giving every
-    /// circuit and every request its own events. The same applies to configuration shared by a WebAssembly client and
-    /// its prerendering server. Registering the middleware with both lifetimes throws.
+    /// When one set of events has to cover several scopes, as in a desktop application creating its own scopes, use
+    /// <c>Use&lt;ActionEventsMiddleware&gt;(ServiceLifetime.Singleton)</c> instead of this method. Never do so on a
+    /// server: all users share the instance, so every subscriber receives the actions of every user. Registering the
+    /// middleware with two different lifetimes throws.
     /// </para>
     /// </remarks>
     public static IMiddlewareRegistrator UseActionEvents(this IMiddlewareRegistrator config)
     {
-        return config.Use<ActionEventsMiddleware>(ServiceLifetime.Singleton);
+        return config.Use<ActionEventsMiddleware>();
     }
 
     /// <summary>
