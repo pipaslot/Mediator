@@ -33,11 +33,17 @@ jobs:
           ref: refs/tags/${{ github.event.release.tag_name }}
           fetch-depth: 0 # MinVer needs full tag history to compute the version
 
-      - name: Verify tag is on main or a release branch
+      # A stable version comes only from main or release/*; next may publish pre-releases only.
+      - name: Verify the tag is on a branch allowed to release it
+        env:
+          TAG: ${{ github.event.release.tag_name }}
         run: |
-          git fetch origin main '+refs/heads/release/*:refs/remotes/origin/release/*' --quiet
-          git branch -r --contains HEAD | grep -qE '(^|/)(main|release/)' \
-            || { echo "::error::Tag ${{ github.event.release.tag_name }} (commit $(git rev-parse HEAD)) is not reachable from main or any release/* branch. Create the release from a commit that has been merged first."; exit 1; }
+          git fetch origin '+refs/heads/*:refs/remotes/origin/*' --quiet
+          branches=$(git branch -r --contains HEAD --format='%(refname:short)')
+          if grep -qE '^origin/(main$|release/)' <<< "$branches"; then exit 0; fi
+          if [[ "$TAG" == *-* ]] && grep -qx 'origin/next' <<< "$branches"; then exit 0; fi
+          echo "::error::Tag $TAG (commit $(git rev-parse HEAD)) is not reachable from main or any release/* branch (a pre-release tag may also come from next). Create the release from a commit that has been merged first."
+          exit 1
 
       # The rule rows only matter for the analyzer's own release tracking (RS2xxx) and are not part
       # of the package, so a forgotten move doesn't block the release - it is fixed in a follow-up PR.
