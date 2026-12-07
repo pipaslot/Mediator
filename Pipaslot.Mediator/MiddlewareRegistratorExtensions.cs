@@ -178,12 +178,21 @@ public static class MiddlewareRegistratorExtensions
     /// Track actions processed by middleware through exposed events <see cref="ActionEventsMiddleware.ActionStarted"/>, <see cref="ActionEventsMiddleware.ProcessingStarted"/>, <see cref="ActionEventsMiddleware.ProcessingCompleted"/> and <see cref="ActionEventsMiddleware.ActionCompleted"/>
     /// </summary>
     /// <remarks>
-    /// Registered as a singleton, so the events cover every action of the application - subscribe by injecting
-    /// <see cref="ActionEventsMiddleware"/>. Typically used on a client to drive a global loading indicator.
+    /// <para>
+    /// Registered as scoped, so the events cover the actions of one DI scope - one circuit or one request on a server,
+    /// the whole application in Blazor WebAssembly. Subscribe by injecting <see cref="ActionEventsMiddleware"/> from the
+    /// same scope which dispatches the actions. Typically used to drive a global loading indicator.
+    /// </para>
+    /// <para>
+    /// When one set of events has to cover several scopes, as in a desktop application creating its own scopes, use
+    /// <c>Use&lt;ActionEventsMiddleware&gt;(ServiceLifetime.Singleton)</c> instead of this method. Never do so on a
+    /// server: all users share the instance, so every subscriber receives the actions of every user. Registering the
+    /// middleware with two different lifetimes throws.
+    /// </para>
     /// </remarks>
     public static IMiddlewareRegistrator UseActionEvents(this IMiddlewareRegistrator config)
     {
-        return config.Use<ActionEventsMiddleware>(ServiceLifetime.Singleton);
+        return config.Use<ActionEventsMiddleware>();
     }
 
     /// <summary>
