@@ -13,9 +13,12 @@
         <li class="nav-item px-3">
             <NavLink class="nav-link" href="tickets/new">New ticket</NavLink>
         </li>
-        <li class="nav-item px-3">
-            <NavLink class="nav-link" href="queue">Agent queue</NavLink>
-        </li>
+        @if (_showQueue)
+        {
+            <li class="nav-item px-3">
+                <NavLink class="nav-link" href="queue">Agent queue</NavLink>
+            </li>
+        }
         <li class="nav-item px-3">
             <NavLink class="nav-link" href="export">Export</NavLink>
         </li>
@@ -25,7 +28,15 @@
 @code {
     private bool _collapseNavMenu = true;
 
+    private bool _showQueue;
+
     private string NavMenuCssClass => _collapseNavMenu ? "collapse" : "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Depends on the identity only, so the answer is cached for the next time
+        _showQueue = await Mediator.IsAuthorized(new GetAgentQueue());
+    }
 
     private void ToggleNavMenu()
     {

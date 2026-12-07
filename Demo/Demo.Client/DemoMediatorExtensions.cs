@@ -1,4 +1,5 @@
 using Demo.Client.Services;
+using Demo.Shared.Tickets;
 using Microsoft.Extensions.DependencyInjection;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Configuration;
@@ -22,8 +23,9 @@ public static class DemoMediatorExtensions
                 (_, services) => services.GetService<IMediatorContextAccessor>() is not { ContextStack.Count: > 1 },
                 s => s.UseNotificationReceiver())
             .UseWhenAction<IRequest>(s => s.Use<CancellationOnNavigationMediatorMiddleware>())
+            // The search shows its own progress with a cancel button, which the global spinner would cover.
             // Not UseActionEvents(): it registers a singleton, which on the server would be shared by all users
-            .Use<ActionEventsMiddleware>();
+            .UseWhen(action => action is not SearchTickets, s => s.Use<ActionEventsMiddleware>());
         return configurator;
     }
 }

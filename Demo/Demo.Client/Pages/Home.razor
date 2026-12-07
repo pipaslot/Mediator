@@ -1,5 +1,107 @@
 @page "/"
+@attribute [Authorize]
+@implements IDisposable
 
 <PageTitle>My tickets</PageTitle>
 
 <h3>My tickets</h3>
+
+<form class="input-group mb-3" @onsubmit="Search">
+    <input class="form-control" placeholder="Search by title" data-testid="search-query" @bind="_query" @bind:event="oninput"/>
+    <button type="submit" class="btn btn-primary" data-testid="search" disabled="@(_search is not null)">Search</button>
+    @if (_search is not null)
+    {
+        <button type="button" class="btn btn-outline-secondary" data-testid="search-cancel" @onclick="Cancel">Cancel</button>
+    }
+    else if (_found is not null)
+    {
+        <button type="button" class="btn btn-outline-secondary" data-testid="search-clear" @onclick="() => _found = null">Show all</button>
+    }
+</form>
+
+<ErrorAlert Message="@_error"/>
+
+@if (_search is not null)
+{
+    <p class="text-muted" data-testid="searching">Searching...</p>
+}
+
+@if ((_found ?? Tickets) is not { } tickets)
+{
+    <p class="text-muted">Loading...</p>
+}
+else if (tickets.Length == 0)
+{
+    <p data-testid="no-tickets">No tickets.</p>
+}
+else
+{
+    <TicketTable Tickets="tickets"/>
+}
+
+@code {
+    private string _query = "";
+    private string? _error;
+    private TicketSummary[]? _found;
+    private CancellationTokenSource? _search;
+
+    /// <summary>
+    /// Loaded during prerendering and handed over to the interactive component, so it is not requested twice
+    /// </summary>
+    [PersistentState]
+    public TicketSummary[]? Tickets { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Tickets is not null)
+        {
+            return;
+        }
+
+        var response = await Mediator.Execute(new GetTickets());
+        if (response.Success)
+        {
+            Tickets = response.Result;
+        }
+        else
+        {
+            _error = response.GetErrorMessage();
+        }
+    }
+
+    private async Task Search()
+    {
+        // A call with its own token is not cancelled by the navigation middleware, so Dispose has to cancel it
+        var search = new CancellationTokenSource();
+        _search = search;
+        _error = null;
+
+        var response = await Mediator.Execute(new SearchTickets(_query), search.Token);
+
+        if (!search.IsCancellationRequested)
+        {
+            if (response.Success)
+            {
+                _found = response.Result;
+            }
+            else
+            {
+                _error = response.GetErrorMessage();
+            }
+        }
+
+        _search = null;
+        search.Dispose();
+    }
+
+    private void Cancel()
+    {
+        _search?.Cancel();
+    }
+
+    public void Dispose()
+    {
+        _search?.Cancel();
+    }
+
+}

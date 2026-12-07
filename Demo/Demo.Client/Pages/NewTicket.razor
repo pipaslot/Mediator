@@ -1,5 +1,70 @@
 @page "/tickets/new"
+@attribute [Authorize]
+@inject NavigationManager Navigation
 
 <PageTitle>New ticket</PageTitle>
 
 <h3>New ticket</h3>
+
+@if (_errors.Length > 0)
+{
+    <div class="alert alert-danger" role="alert" data-testid="error">
+        @foreach (var error in _errors)
+        {
+            <div>@error</div>
+        }
+    </div>
+}
+
+<form @onsubmit="Create">
+    <div class="mb-3">
+        <label class="form-label" for="title">Title</label>
+        <input class="form-control" id="title" data-testid="title" @bind="_title"/>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="description">Description</label>
+        <textarea class="form-control" id="description" rows="4" data-testid="description" @bind="_description"></textarea>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="attachment">Attachment (optional, up to @(AttachmentUpload.MaxSize / 1024 / 1024) MB)</label>
+        <InputFile class="form-control" id="attachment" data-testid="attachment" OnChange="e => _file = e.File"/>
+    </div>
+    <button type="submit" class="btn btn-primary" data-testid="create" disabled="@_saving">Create</button>
+</form>
+
+@code {
+    private string _title = "";
+    private string _description = "";
+    private IBrowserFile? _file;
+    private bool _saving;
+    private string[] _errors = [];
+
+    private async Task Create()
+    {
+        _errors = [];
+        if (_file?.Size > AttachmentUpload.MaxSize)
+        {
+            _errors = [$"Attachment can not be bigger than {AttachmentUpload.MaxSize / 1024 / 1024} MB."];
+            return;
+        }
+
+        _saving = true;
+        // The default limit of OpenReadStream is much lower than the one of this application
+        await using var content = _file?.OpenReadStream(AttachmentUpload.MaxSize);
+        var attachment = _file is null || content is null
+            ? null
+            : new AttachmentUpload(_file.Name, _file.ContentType, content);
+
+        var response = await Mediator.Dispatch(new CreateTicket(_title, _description, attachment));
+        _saving = false;
+        if (response.Success)
+        {
+            Navigation.NavigateTo("");
+        }
+        else
+        {
+            _errors = response.GetErrorMessages().ToArray();
+        }
+    }
+
+}

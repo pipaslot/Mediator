@@ -1,5 +1,66 @@
 @page "/queue"
+@attribute [Authorize]
+
+@* No role here on purpose: the authorization of the mediator action protects the data and explains the refusal *@
 
 <PageTitle>Agent queue</PageTitle>
 
 <h3>Agent queue</h3>
+
+<ErrorAlert Message="@_error"/>
+
+@if (_tickets is null)
+{
+    if (_error is null)
+    {
+        <p class="text-muted">Loading...</p>
+    }
+}
+else if (_tickets.Length == 0)
+{
+    <p data-testid="no-tickets">No open tickets.</p>
+}
+else
+{
+    <TicketTable Tickets="_tickets">
+        <Actions Context="ticket">
+            @if (ticket.Status == TicketStatus.New)
+            {
+                <button type="button" class="btn btn-outline-primary btn-sm" data-testid="assign" @onclick="() => Assign(ticket.Id)">Assign to me</button>
+            }
+        </Actions>
+    </TicketTable>
+}
+
+@code {
+    private TicketSummary[]? _tickets;
+    private string? _error;
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        var response = await Mediator.Execute(new GetAgentQueue());
+        if (response.Success)
+        {
+            _tickets = response.Result;
+        }
+        else
+        {
+            _error = response.GetErrorMessage();
+        }
+    }
+
+    private async Task Assign(int ticketId)
+    {
+        _error = null;
+        var response = await Mediator.Dispatch(new AssignTicket(ticketId));
+        if (!response.Success)
+        {
+            _error = response.GetErrorMessage();
+        }
+
+        await Load();
+    }
+
+}
