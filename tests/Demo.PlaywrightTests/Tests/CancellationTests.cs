@@ -12,17 +12,17 @@ public class CancellationTests : BaseTest
     {
         var query = UniqueTitle();
         await new LoginPage(Page).SignIn(Users.Customer);
+        await using var client = await MediatorClient.For(Page);
         var list = new TicketListPage(Page);
         await list.SearchQuery.FillAsync(query);
         await list.SearchButton.ClickAsync();
-        await Expect(list.Searching).ToBeVisibleAsync();
         // Nothing in the browser tells that the handler has started. It runs for 2 seconds.
-        await Task.Delay(500);
+        await Assert.That(async () => (await client.Mediator.ExecuteUnhandled(new TicketSearchStartedListQuery())).Contains(query))
+            .Eventually(started => started.IsTrue(), TimeSpan.FromSeconds(2));
 
         await Page.NavigateByMenu("tickets/new");
 
-        await using var client = await MediatorClient.For(Page);
         await Assert.That(async () => (await client.Mediator.ExecuteUnhandled(new TicketSearchCancelledListQuery())).Contains(query))
-            .Eventually(contains => contains.IsTrue(), TimeSpan.FromSeconds(5));
+            .Eventually(cancelled => cancelled.IsTrue(), TimeSpan.FromSeconds(5));
     }
 }

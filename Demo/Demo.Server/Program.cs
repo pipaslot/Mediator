@@ -74,7 +74,8 @@ var mediator = services.AddMediatorServer(o =>
 mediator.UseExceptionLogging();
 mediator
     // UI components call the mediator in-process during prerendering and in the InteractiveServer mode
-    .AddDemoUiMediatorFeatures()
+    // Authorization results are cached only in a circuit, an HTTP request (incl. prerendering) has a short-lived scope
+    .AddDemoUiMediatorFeatures(isLongLivedScope: services => services.GetRequiredService<CircuitUser>().Principal is not null)
     // Inside the notification receiver registered above, so that the notification it adds is published
     .Use<SuccessNotificationMiddleware>()
     // Authorize every call, not only the HTTP ones: in-process calls from UI components carry user input too

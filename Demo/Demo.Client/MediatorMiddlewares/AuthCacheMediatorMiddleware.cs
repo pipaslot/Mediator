@@ -7,9 +7,9 @@ using System.Collections.Concurrent;
 namespace Demo.Client.MediatorMiddlewares;
 
 /// <summary>
-/// Caches authorization results of the UI per user (scope) until the identity changes. Useful in the browser and in
-/// a circuit, where one scope serves many calls. A server HTTP request lives in its own scope, so there it only
-/// passes the call through.
+/// Caches authorization results of the UI per user (scope) until the identity changes. Registered only for scopes
+/// serving many calls: the browser and a circuit. A server HTTP request lives in its own scope, where the cache
+/// would never be hit.
 /// </summary>
 public class AuthCacheMediatorMiddleware : IMediatorMiddleware, IDisposable
 {

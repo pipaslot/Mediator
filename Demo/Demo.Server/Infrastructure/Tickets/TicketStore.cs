@@ -15,11 +15,12 @@ public class TicketStore
     /// <summary>Everything is kept in memory, so the uploaded attachments together must fit this size</summary>
     public const long MaxAttachmentsSize = 100 * 1024 * 1024;
 
-    /// <summary>Only the latest cancelled searches of every user are kept</summary>
-    public const int MaxCancelledSearchesPerUser = 20;
+    /// <summary>Only the latest started and cancelled searches of every user are kept</summary>
+    public const int MaxRecordedSearchesPerUser = 20;
 
     private readonly object _lock = new();
     private readonly Dictionary<int, Ticket> _tickets = [];
+    private readonly Dictionary<string, Queue<string>> _startedSearches = [];
     private readonly Dictionary<string, Queue<string>> _cancelledSearches = [];
     private long _attachmentsSize;
     private int _lastId;
@@ -154,28 +155,36 @@ public class TicketStore
         }
     }
 
-    public void RecordCancelledSearch(string user, string query)
+    public void RecordStartedSearch(string user, string query) => RecordSearch(_startedSearches, user, query);
+
+    public string[] GetStartedSearches(string user) => GetSearches(_startedSearches, user);
+
+    public void RecordCancelledSearch(string user, string query) => RecordSearch(_cancelledSearches, user, query);
+
+    public string[] GetCancelledSearches(string user) => GetSearches(_cancelledSearches, user);
+
+    private void RecordSearch(Dictionary<string, Queue<string>> log, string user, string query)
     {
         lock (_lock)
         {
-            if (!_cancelledSearches.TryGetValue(user, out var searches))
+            if (!log.TryGetValue(user, out var searches))
             {
-                _cancelledSearches[user] = searches = new Queue<string>();
+                log[user] = searches = new Queue<string>();
             }
 
             searches.Enqueue(query);
-            while (searches.Count > MaxCancelledSearchesPerUser)
+            while (searches.Count > MaxRecordedSearchesPerUser)
             {
                 searches.Dequeue();
             }
         }
     }
 
-    public string[] GetCancelledSearches(string user)
+    private string[] GetSearches(Dictionary<string, Queue<string>> log, string user)
     {
         lock (_lock)
         {
-            return _cancelledSearches.TryGetValue(user, out var searches) ? searches.ToArray() : [];
+            return log.TryGetValue(user, out var searches) ? searches.ToArray() : [];
         }
     }
 

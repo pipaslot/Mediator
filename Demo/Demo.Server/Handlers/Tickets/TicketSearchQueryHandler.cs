@@ -14,6 +14,7 @@ public class TicketSearchQueryHandler(TicketStore store, CurrentUser user) : IRe
         // Read before the delay, the user is not available anymore after the request was aborted
         var name = user.Name;
         var isStaff = user.IsStaff;
+        store.RecordStartedSearch(name, action.Query);
         try
         {
             await Task.Delay(Delay, cancellationToken);

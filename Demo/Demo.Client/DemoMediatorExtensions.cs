@@ -13,10 +13,18 @@ public static class DemoMediatorExtensions
     /// Middlewares serving the UI. They run in the browser for WebAssembly, and on the server for prerendering
     /// and InteractiveServer, so every one of them must keep its state per scope (per user).
     /// </summary>
-    public static IMediatorConfigurator AddDemoUiMediatorFeatures(this IMediatorConfigurator configurator)
+    /// <param name="configurator">Mediator configuration of the client or the server.</param>
+    /// <param name="isLongLivedScope">
+    /// Tells whether the current scope serves many calls of one user (a circuit), so that caching authorization
+    /// results pays off. Omit it in the browser, where the scope lives as long as the application. A server HTTP request
+    /// has its own scope, caching there only costs memory.
+    /// </param>
+    public static IMediatorConfigurator AddDemoUiMediatorFeatures(this IMediatorConfigurator configurator,
+        Func<IServiceProvider, bool>? isLongLivedScope = null)
     {
         configurator
-            .AddPipelineForAuthorizationRequest(p => p.Use<AuthCacheMediatorMiddleware>())
+            .AddPipelineForAuthorizationRequest(p => p.UseWhen((_, services) => isLongLivedScope?.Invoke(services) ?? true,
+                s => s.Use<AuthCacheMediatorMiddleware>()))
             // Root calls only. Notifications of a nested call are propagated to its parent, so on the server they would
             // be received twice.
             .UseWhen((_, services) => IsRootCall(services), s => s.UseNotificationReceiver())
