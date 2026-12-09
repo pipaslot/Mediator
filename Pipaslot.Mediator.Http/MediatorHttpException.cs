@@ -17,9 +17,16 @@ namespace Pipaslot.Mediator.Http;
 /// <param name="innerException">Underlying exception, e.g. the JSON parsing error.</param>
 public class MediatorHttpException(string message, Exception? innerException = null) : Exception(message, innerException)
 {
+    /// <summary>
+    /// The request itself is at fault (unreadable contract, unknown or untrusted action type, GET not allowed), as opposed
+    /// to a server misconfiguration. The server answers such failures with 400 Bad Request unless
+    /// <see cref="Configuration.ServerMediatorOptions.ErrorHttpStatusCode"/> was changed.
+    /// </summary>
+    internal bool IsRequestError { get; private init; }
+
     internal static MediatorHttpException CreateForInvalidRequest(string? content, Exception? innerException = null)
     {
-        return new MediatorHttpException($"Request body '{content}' is not valid JSON contract expected by the mediator.", innerException);
+        return new MediatorHttpException($"Request body '{content}' is not valid JSON contract expected by the mediator.", innerException) { IsRequestError = true };
     }
 
     internal static MediatorHttpException CreateForInvalidResponse(string? content, Exception? innerException = null)
@@ -35,13 +42,13 @@ public class MediatorHttpException(string message, Exception? innerException = n
     internal static MediatorHttpException CreateForUnrecognizedType(string objectName)
     {
         return new MediatorHttpException(
-            $"Can not recognize type {objectName}. The client and the server may be running different versions of the shared contracts, e.g. a cached client after a deployment.");
+            $"Can not recognize type {objectName}. The client and the server may be running different versions of the shared contracts, e.g. a cached client after a deployment.") { IsRequestError = true };
     }
 
     internal static MediatorHttpException CreateForUnregisteredActionType(Type queryType)
     {
         return new MediatorHttpException(
-            $"Received action type {queryType.FullName} does not belongs into trusted Marker Assemblies registered in mediator configuration via {nameof(IMediatorConfigurator.AddActionsFromAssembly)} or {nameof(IMediatorConfigurator.AddActionsFromAssemblyOf)}.");
+            $"Received action type {queryType.FullName} does not belongs into trusted Marker Assemblies registered in mediator configuration via {nameof(IMediatorConfigurator.AddActionsFromAssembly)} or {nameof(IMediatorConfigurator.AddActionsFromAssemblyOf)}.") { IsRequestError = true };
     }
 
     internal static MediatorHttpException CreateForUnregisteredResultType(Type resultType)
@@ -53,7 +60,7 @@ public class MediatorHttpException(string message, Exception? innerException = n
     internal static MediatorHttpException CreateForNonContractType(Type queryType)
     {
         return new MediatorHttpException(
-            $"Received contract type {queryType.FullName} does not implements interface {nameof(IMediatorAction)} and is not specified in CredibleResultAssemblies neither CredibleResultTypes.");
+            $"Received contract type {queryType.FullName} does not implements interface {nameof(IMediatorAction)} and is not specified in CredibleResultAssemblies neither CredibleResultTypes.") { IsRequestError = true };
     }
 
     internal static MediatorHttpException CreateForNotConstructableJsonConverter()
@@ -73,6 +80,6 @@ public class MediatorHttpException(string message, Exception? innerException = n
         return new MediatorHttpException(
             $"Action {actionType.FullName} is not allowed to be invoked over HTTP GET. Allow it via " +
             $"{nameof(Configuration.ServerMediatorOptions.HttpGetConditions)}.{nameof(Configuration.HttpGetActionAllowlist.Allow)} only if it is safe to trigger " +
-            "from a plain hyperlink or embedded resource (GET requests can be triggered cross-site without the caller's consent).");
+            "from a plain hyperlink or embedded resource (GET requests can be triggered cross-site without the caller's consent).") { IsRequestError = true };
     }
 }

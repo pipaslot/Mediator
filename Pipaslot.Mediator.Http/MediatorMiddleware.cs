@@ -141,7 +141,12 @@ public class MediatorMiddleware(RequestDelegate next, ServerMediatorOptions opti
         catch (MediatorHttpException ex)
         {
             // Transport error authored by the library, naming the cause (invalid contract, untrusted type, GET not allowed)
-            return new MediatorResponse(ex.Message);
+            var response = new MediatorResponse(ex.Message);
+            // A faulty request is the caller's error: 400 instead of the server-error default, unless the application
+            // chose its own error status code for every failure.
+            return ex.IsRequestError && option.ErrorHttpStatusCode == MediatorConstants.ErrorHttpStatusCode
+                ? new MediatorResponse(false, [..response.Results, new ResponseStatusCodeHint((int)HttpStatusCode.BadRequest)])
+                : response;
         }
         catch (Exception ex)
         {

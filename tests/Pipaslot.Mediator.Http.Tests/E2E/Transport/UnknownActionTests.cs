@@ -1,4 +1,5 @@
 using Pipaslot.Mediator.Http.Tests.E2E.Fixtures;
+using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Threading;
@@ -16,7 +17,7 @@ namespace Pipaslot.Mediator.Http.Tests.E2E.Transport;
 public class UnknownActionTests
 {
     [Fact]
-    public async Task Post_TypeUnknownToServer_ReturnsFailureNamingTheType()
+    public async Task Post_TypeUnknownToServer_ReturnsBadRequestNamingTheType()
     {
         await using var host = await StartHost();
         using var http = host.CreateHttpClient();
@@ -25,7 +26,7 @@ public class UnknownActionTests
         var response = await http.PostAsync(MediatorConstants.Endpoint, content);
         var body = await response.Content.ReadAsStringAsync();
 
-        Assert.Equal(MediatorConstants.ErrorHttpStatusCode, (int)response.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.StartsWith("{\"Success\":false", body);
         Assert.Contains("Can not recognize type Missing.Namespace.RemovedAction", body);
     }
