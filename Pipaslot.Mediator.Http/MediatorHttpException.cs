@@ -75,6 +75,15 @@ public class MediatorHttpException(string message, Exception? innerException = n
             $"Only one handler in the call chain may forward a {nameof(IMediatorHttpResult)} as its own result.");
     }
 
+    internal static MediatorHttpException CreateForMissingClientHeader()
+    {
+        return new MediatorHttpException(
+            $"The request does not carry the {MediatorConstants.ClientHeaderName} header required by the server. Enable ClientMediatorOptions.SendClientHeader in AddMediatorClient.")
+        {
+            IsRequestError = true
+        };
+    }
+
     internal static MediatorHttpException CreateForActionNotAllowedOverHttpGet(Type actionType)
     {
         return new MediatorHttpException(

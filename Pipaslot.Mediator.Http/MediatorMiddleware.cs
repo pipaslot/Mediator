@@ -95,6 +95,12 @@ public class MediatorMiddleware(RequestDelegate next, ServerMediatorOptions opti
     {
         try
         {
+            // Checked before the body is read, so a forged cross-site request costs no deserialization
+            if (isPost && option.RequireClientHeader && !context.Request.Headers.ContainsKey(MediatorConstants.ClientHeaderName))
+            {
+                throw MediatorHttpException.CreateForMissingClientHeader();
+            }
+
             IMediatorAction action;
             var mediator = CreateMediator(context);
             if (!context.Request.HasFormContentType)
