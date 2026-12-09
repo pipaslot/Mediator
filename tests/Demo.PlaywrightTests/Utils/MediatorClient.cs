@@ -1,7 +1,6 @@
-using Demo.Contracts;
+using Demo.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Pipaslot.Mediator;
-using Pipaslot.Mediator.Http;
 
 namespace Demo.PlaywrightTests.Utils;
 
@@ -34,15 +33,8 @@ internal sealed class MediatorClient : IAsyncDisposable
             http.DefaultRequestHeaders.Add("Cookie", string.Join("; ", cookies.Select(c => $"{c.Name}={c.Value}")));
             return http;
         });
-        // Same contract settings as the WebAssembly client of the application
-        services.AddMediatorClient(o =>
-            {
-                o.Endpoint = Constants.CustomMediatorUrl;
-                o.IgnoreReadOnlyProperties = true;
-                o.SendClientHeader = true;
-                o.AddCredibleResultAssemblyOf<IHttpGetAllowed>();
-            })
-            .AddActionsFromAssemblyOf<IHttpGetAllowed>();
+        // The same contract settings as the WebAssembly client of the application
+        services.AddDemoMediatorClient();
         return new MediatorClient(services.BuildServiceProvider());
     }
 
