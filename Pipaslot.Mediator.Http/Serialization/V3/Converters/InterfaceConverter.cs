@@ -33,7 +33,10 @@ internal class InterfaceConverter<T>(ICredibleProvider credibleActions) : JsonCo
         }
 
         var typeValue = readerClone.GetString() ?? string.Empty;
-        var resultType = ContractSerializerTypeHelper.GetType(typeValue);
+        // A type name this process does not know is a transport error the caller can act on (typically client and server
+        // running different versions of the shared contracts), so it is reported as MediatorHttpException naming the type.
+        var resultType = ContractSerializerTypeHelper.TryGetType(typeValue)
+                         ?? throw MediatorHttpException.CreateForUnrecognizedType(typeValue);
         var arrayItemType = ContractSerializerTypeHelper.GetEnumeratedType(resultType);
         object des;
         if (arrayItemType != null)
