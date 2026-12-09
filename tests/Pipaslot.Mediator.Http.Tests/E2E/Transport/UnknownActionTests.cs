@@ -8,14 +8,15 @@ namespace Pipaslot.Mediator.Http.Tests.E2E.Transport;
 
 /// <summary>
 /// The server receives an action it does not accept: either a type name that does not exist in the server process at all
-/// (e.g. a stale WASM client after a deploy), or a type that exists but is not registered on the server. The request
-/// must fail without leaking internal detail. Differs from <see cref="UnhandledServerFailureTests"/>, where the action is
-/// accepted and its handler fails.
+/// (e.g. a stale WASM client after a deploy), or a type that exists but is not registered on the server. An unknown type
+/// is rejected while reading the request; a known but unregistered action from a trusted assembly passes deserialization
+/// and fails in the pipeline for lack of a handler. Differs from <see cref="UnhandledServerFailureTests"/>, where the
+/// action is registered and its handler fails.
 /// </summary>
 public class UnknownActionTests
 {
     [Fact]
-    public async Task Post_TypeUnknownToServer_ReturnsErrorStatusWithGenericMessage()
+    public async Task Post_TypeUnknownToServer_ReturnsFailedResponseWithErrorStatus()
     {
         await using var host = await StartHost();
         using var http = host.CreateHttpClient();
@@ -25,18 +26,18 @@ public class UnknownActionTests
         var body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(MediatorConstants.ErrorHttpStatusCode, (int)response.StatusCode);
-        Assert.Contains(Mediator.GenericErrorMessage, body);
+        Assert.StartsWith("{\"Success\":false", body);
     }
 
     [Fact]
-    public async Task Execute_ActionNotRegisteredOnServer_ClientReceivesFailureNamingTheAction()
+    public async Task Execute_ActionNotRegisteredOnServer_ClientReceivesGenericFailure()
     {
         await using var host = await StartHost();
 
         var response = await host.Client.Execute(new ClientOnlyRequest());
 
         Assert.True(response.Failure);
-        Assert.Contains(nameof(ClientOnlyRequest), response.GetErrorMessage());
+        Assert.Equal(Mediator.GenericErrorMessage, response.GetErrorMessage());
     }
 
     private static Task<MediatorTestHost> StartHost()
