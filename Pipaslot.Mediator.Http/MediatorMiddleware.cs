@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Logging;
 using Pipaslot.Mediator.Abstractions;
 using Pipaslot.Mediator.Configuration;
@@ -147,20 +148,53 @@ public class MediatorMiddleware(RequestDelegate next, ServerMediatorOptions opti
         catch (MediatorHttpException ex)
         {
             // Transport error authored by the library, naming the cause (invalid contract, untrusted type, GET not allowed)
-            var response = new MediatorResponse(ex.Message);
-            // A faulty request is the caller's error, reported with its own status code rather than as a server failure
-            return ex.IsRequestError
-                ? new MediatorResponse(false, [..response.Results, new ResponseStatusCodeHint(option.BadRequestHttpStatusCode)])
-                : response;
+            return CreateTransportErrorResponse(ex);
+        }
+        catch (Exception ex) when (IsRequestBodyTooLarge(ex))
+        {
+            // The server limit, not the mediator, rejected the body; name it so the cause is found without reading server logs
+            var limit = context.Features.Get<IHttpMaxRequestBodySizeFeature>()?.MaxRequestBodySize;
+            var logger = context.RequestServices.GetService(typeof(ILogger<MediatorMiddleware>)) as ILogger;
+            logger?.LogWarning(ex, "Mediator endpoint rejected a request body larger than the server limit of {Limit} bytes.", limit);
+            return CreateTransportErrorResponse(MediatorHttpException.CreateForRequestBodyTooLarge(limit));
         }
         catch (Exception ex)
         {
-            // Anything else (form reader failure, exceeded body size limit, configuration error) may carry internal
-            // detail: the full exception goes to the log only, the client gets a generic message.
+            // Anything else (form reader failure, configuration error) may carry internal detail: the full exception goes
+            // to the log only, the client gets a generic message.
             var logger = context.RequestServices.GetService(typeof(ILogger<MediatorMiddleware>)) as ILogger;
             logger?.LogError(ex, "Mediator endpoint failed to process the request.");
             return new MediatorResponse(Mediator.GenericErrorMessage);
         }
+    }
+
+    /// <summary>
+    /// Recognizes the server (Kestrel, IIS in-process) refusing to read a body over its <c>MaxRequestBodySize</c>. The
+    /// exception type ships with the ASP.NET Core shared framework, which this package does not reference, so it is matched
+    /// by name and its status code read via reflection - only on the failure path.
+    /// </summary>
+    private static bool IsRequestBodyTooLarge(Exception ex)
+    {
+        for (var current = ex; current is not null; current = current.InnerException)
+        {
+            if (current is IOException
+                && current.GetType().Name == "BadHttpRequestException"
+                && current.GetType().GetProperty("StatusCode")?.GetValue(current) is int statusCode)
+            {
+                return statusCode == (int)System.Net.HttpStatusCode.RequestEntityTooLarge;
+            }
+        }
+
+        return false;
+    }
+
+    private MediatorResponse CreateTransportErrorResponse(MediatorHttpException ex)
+    {
+        var response = new MediatorResponse(ex.Message);
+        // A faulty request is the caller's error, reported with its own status code rather than as a server failure
+        return ex.IsRequestError
+            ? new MediatorResponse(false, [..response.Results, new ResponseStatusCodeHint(ex.StatusCode ?? option.BadRequestHttpStatusCode)])
+            : response;
     }
 
     private static IMediator CreateMediator(HttpContext context)
