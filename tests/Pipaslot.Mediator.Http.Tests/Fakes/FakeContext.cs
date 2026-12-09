@@ -30,7 +30,7 @@ internal class FakeContext : HttpContext
 
     public override ClaimsPrincipal User { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
 
-    public override IDictionary<object, object> Items
+    public override IDictionary<object, object?> Items
     {
         get => throw new NotImplementedException();
         set => throw new NotImplementedException();
