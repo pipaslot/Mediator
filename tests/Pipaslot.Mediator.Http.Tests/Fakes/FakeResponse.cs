@@ -2,6 +2,8 @@
 using NSubstitute;
 using System;
 using System.IO;
+using System.IO.Pipelines;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Pipaslot.Mediator.Http.Tests.Fakes;
@@ -21,6 +23,12 @@ internal class FakeResponse(bool hasStarted = false) : HttpResponse
     public override IResponseCookies Cookies => throw new NotImplementedException();
 
     public override bool HasStarted => hasStarted;
+
+    // The shared framework's WriteAsync(string) starts the response and writes through BodyWriter
+    public override PipeWriter BodyWriter => _bodyWriter ??= PipeWriter.Create(Body);
+    private PipeWriter? _bodyWriter;
+
+    public override Task StartAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     public override void OnCompleted(Func<object, Task> callback, object state)
     {
