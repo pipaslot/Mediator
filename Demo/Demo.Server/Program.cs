@@ -60,6 +60,8 @@ var mediator = services.AddMediatorServer(o =>
         o.Endpoint = Constants.CustomMediatorUrl;
         o.IgnoreReadOnlyProperties = true;
         o.HttpGetConditions.Allow(action => action is IHttpGetAllowed);
+        // CSRF protection: a cross-site form or text/plain POST cannot add the header sent by the mediator client
+        o.RequireClientHeader = true;
     })
     .AddActionsFromAssemblyOf<IHttpGetAllowed>()
     .AddHandlersFromAssemblyOf<Program>()

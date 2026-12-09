@@ -39,6 +39,7 @@ internal sealed class MediatorClient : IAsyncDisposable
             {
                 o.Endpoint = Constants.CustomMediatorUrl;
                 o.IgnoreReadOnlyProperties = true;
+                o.SendClientHeader = true;
                 o.AddCredibleResultAssemblyOf<IHttpGetAllowed>();
             })
             .AddActionsFromAssemblyOf<IHttpGetAllowed>();
