@@ -18,16 +18,41 @@ public class NotificationReceiverMiddleware : IMediatorMiddleware, INotification
     /// Runs the rest of the pipeline, then raises <see cref="NotificationReceived"/> with all <see cref="Notification"/>s
     /// found in <see cref="MediatorContext.Results"/>, ordered by <see cref="Notification.Time"/>.
     /// </summary>
+    /// <remarks>
+    /// Only the root call raises: a notification of a nested call (<see cref="MediatorContext.IsNested"/>) reaches the
+    /// receiver through the results of the root call, so it is received once. A notification with
+    /// <see cref="Notification.StopPropagation"/> stays in the nested call and is never received, the same as over HTTP,
+    /// where it does not reach the response.
+    /// <para>
+    /// When the rest of the pipeline throws, the notifications the root call collected until then are raised before the
+    /// exception continues, so a warning added before a failure reaches the user in-process the same as over HTTP.
+    /// </para>
+    /// </remarks>
     public async Task Invoke(MediatorContext context, MiddlewareDelegate next)
     {
-        await next(context).ConfigureAwait(false);
+        if (context.IsNested)
+        {
+            await next(context).ConfigureAwait(false);
+            return;
+        }
 
+        try
+        {
+            await next(context).ConfigureAwait(false);
+        }
+        finally
+        {
+            Raise(context);
+        }
+    }
+
+    private void Raise(MediatorContext context)
+    {
         var notifications = context.Results
-            .Where(r => r is Notification)
-            .Cast<Notification>()
+            .OfType<Notification>()
             .OrderBy(m => m.Time)
             .ToArray();
-        if (notifications.Any())
+        if (notifications.Length > 0)
         {
             NotificationReceived?.Invoke(this, new NotificationReceivedEventArgs(notifications));
         }
