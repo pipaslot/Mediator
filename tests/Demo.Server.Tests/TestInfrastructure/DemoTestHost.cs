@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
-namespace Demo.Server.Tests.Fixtures;
+namespace Demo.Server.Tests.TestInfrastructure;
 
 /// <summary>
 /// The real Demo.Server (its <c>Program.cs</c>) in an in-memory server, called through the real client configuration of the

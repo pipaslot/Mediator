@@ -1,10 +1,10 @@
 using Demo.Contracts.Tickets;
 using Demo.Server.Infrastructure.Tickets;
-using Demo.Server.Tests.Fixtures;
+using Demo.Server.Tests.TestInfrastructure;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Notifications;
 
-namespace Demo.Server.Tests.E2E.Endpoint;
+namespace Demo.Server.Tests.Handlers.Tickets;
 
 /// <summary>
 /// An agent escalates a ticket over HTTP. The handler adds a warning and calls the vendor through the internal nested
@@ -12,7 +12,7 @@ namespace Demo.Server.Tests.E2E.Endpoint;
 /// The response then carries the warning and the generic error, never the text of the vendor's exception. The same scenario
 /// through the UI in every render mode is covered by the Playwright tests.
 /// </summary>
-public class TicketEscalationTests(DemoTestHost host) : IClassFixture<DemoTestHost>
+public class TicketEscalateCommandHandlerTests(DemoTestHost host) : IClassFixture<DemoTestHost>
 {
     [Fact]
     public async Task Dispatch_VendorFails_ReturnsErrorWithoutInternalDetail()

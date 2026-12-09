@@ -5,7 +5,7 @@ using Pipaslot.Mediator;
 using Pipaslot.Mediator.Authorization;
 using System.Security.Claims;
 
-namespace Demo.Server.Tests.E2E.Authorization;
+namespace Demo.Server.Tests.Client.MediatorMiddlewares;
 
 /// <summary>
 /// The UI asks <c>IsAuthorized</c> for the same action repeatedly, <see cref="AuthCacheMediatorMiddleware"/> answers the
@@ -13,14 +13,14 @@ namespace Demo.Server.Tests.E2E.Authorization;
 /// <c>GetHashCode</c>) is ever answered from it. An answer depending on the state of data, and every answer after a change of
 /// the identity, is evaluated again. Runs in-process, the same in the browser and in a circuit.
 /// </summary>
-public class AuthorizationCacheTests : IDisposable
+public class AuthCacheMediatorMiddlewareTests : IDisposable
 {
     private readonly ServiceProvider _services;
     private readonly AsyncServiceScope _scope;
     private readonly TestAuthenticationStateProvider _authenticationState = new();
     private readonly PolicyEvaluations _evaluations = new();
 
-    public AuthorizationCacheTests()
+    public AuthCacheMediatorMiddlewareTests()
     {
         var services = new ServiceCollection();
         services.AddLogging();
