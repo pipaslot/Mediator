@@ -38,9 +38,9 @@ public class NestedCallNotificationTests
     private static (IMediator Mediator, List<Notification> Received) CreateMediator()
     {
         var services = Factory.CreateServiceProvider(c => c
-            .UseNotificationReceiver()
             .AddActions([typeof(ParentMessage), typeof(ChildMessage)])
-            .AddHandlers([typeof(ParentMessageHandler), typeof(ChildMessageHandler)]));
+            .AddHandlers([typeof(ParentMessageHandler), typeof(ChildMessageHandler)])
+            .UseNotificationReceiver());
         var scope = services.CreateScope().ServiceProvider;
         var received = new List<Notification>();
         scope.GetRequiredService<INotificationReceiver>().NotificationReceived += (_, args) => received.AddRange(args.Notifications);

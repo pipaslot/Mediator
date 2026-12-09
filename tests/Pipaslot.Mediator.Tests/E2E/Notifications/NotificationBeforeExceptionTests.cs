@@ -50,9 +50,9 @@ public class NotificationBeforeExceptionTests
     private static (IMediator Mediator, List<Notification> Received) CreateMediator()
     {
         var services = Factory.CreateServiceProvider(c => c
-            .UseNotificationReceiver()
             .AddActions([typeof(Parent), typeof(WarnThenFail)])
-            .AddHandlers([typeof(ParentHandler), typeof(WarnThenFailHandler)]));
+            .AddHandlers([typeof(ParentHandler), typeof(WarnThenFailHandler)])
+            .UseNotificationReceiver());
         var scope = services.CreateScope().ServiceProvider;
         var received = new List<Notification>();
         scope.GetRequiredService<INotificationReceiver>().NotificationReceived += (_, args) => received.AddRange(args.Notifications);
