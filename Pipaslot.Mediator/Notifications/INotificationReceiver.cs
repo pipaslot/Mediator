@@ -16,7 +16,8 @@ public interface INotificationReceiver
     /// </summary>
     /// <remarks>
     /// A notification of a nested call is raised once, with the notifications of the root call, unless it has
-    /// <see cref="Notification.StopPropagation"/>: such one is raised when the nested call finishes.
+    /// <see cref="Notification.StopPropagation"/>: such one is raised when the nested call finishes. Notifications added
+    /// before an action throws are raised too, before the exception continues.
     /// </remarks>
     event EventHandler<NotificationReceivedEventArgs>? NotificationReceived;
 }
