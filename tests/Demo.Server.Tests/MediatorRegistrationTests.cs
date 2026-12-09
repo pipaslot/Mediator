@@ -1,18 +1,18 @@
 using Demo.Contracts;
-using Demo.Server.Tests.Fixtures;
+using Demo.Server.Tests.TestInfrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Pipaslot.Mediator.Abstractions;
 using Pipaslot.Mediator.Http.Configuration;
 using Pipaslot.Mediator.Services;
 
-namespace Demo.Server.Tests.Configuration;
+namespace Demo.Server.Tests;
 
 /// <summary>
 /// The mediator registrations of the Demo as a whole, checked without calling any action: every action of Demo.Contracts
 /// has a handler and a policy on the server, and every type the server can return is trusted by the client. A missing
-/// registration fails here with the name of the type, while the E2E tests would only see a failed call.
+/// registration fails here with the name of the type, while a test calling the action would only see a failed call.
 /// </summary>
-public class Program_MediatorRegistrationTests(DemoTestHost host) : IClassFixture<DemoTestHost>
+public class MediatorRegistrationTests(DemoTestHost host) : IClassFixture<DemoTestHost>
 {
     [Fact]
     public void Verify_EveryActionOfContracts_HasHandlerAndPolicy()

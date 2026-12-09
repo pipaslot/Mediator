@@ -1,15 +1,15 @@
 using Demo.Contracts.Tickets;
-using Demo.Server.Tests.Fixtures;
+using Demo.Server.Tests.TestInfrastructure;
 using Pipaslot.Mediator;
 
-namespace Demo.Server.Tests.E2E.Endpoint;
+namespace Demo.Server.Tests.Handlers.Tickets;
 
 /// <summary>
 /// The detail of a ticket travels through the whole transport configured as in the Demo: the attachments are uploaded as
 /// multipart (several streams in one request for a comment), and the timeline is a collection of an interface type, whose
 /// items keep their concrete types only when the serializer and the trusted result types of the client agree with the server.
 /// </summary>
-public class TicketDetailRoundTripTests(DemoTestHost host) : IClassFixture<DemoTestHost>
+public class TicketDetailQueryHandlerTests(DemoTestHost host) : IClassFixture<DemoTestHost>
 {
     [Fact]
     public async Task Execute_DetailOfTicketWithAttachmentAndComment_TimelineKeepsConcreteItemTypes()
