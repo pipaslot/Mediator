@@ -89,12 +89,14 @@ public class MediatorHttpException(string message, Exception? innerException = n
         };
     }
 
-    internal static MediatorHttpException CreateForRequestBodyTooLarge(long limit)
+    internal static MediatorHttpException CreateForRequestBodyTooLarge(long? limit)
     {
-        return new MediatorHttpException($"The request body exceeds the limit of {limit} bytes accepted by the server.")
+        var limitText = limit is null ? "the limit" : $"the limit of {limit} bytes";
+        return new MediatorHttpException(
+            $"The request body exceeds {limitText} accepted by the server. Raise MaxRequestBodySize of the server (Kestrel or IIS) to accept larger uploads.")
         {
             IsRequestError = true,
-            StatusCode = 413
+            StatusCode = (int)System.Net.HttpStatusCode.RequestEntityTooLarge
         };
     }
 
