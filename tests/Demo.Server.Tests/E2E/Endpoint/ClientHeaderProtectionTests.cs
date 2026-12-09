@@ -1,5 +1,6 @@
 using Demo.Contracts;
 using Demo.Server.Tests.Fixtures;
+using Pipaslot.Mediator.Http;
 using System.Net;
 using System.Text;
 
@@ -22,6 +23,8 @@ public class ClientHeaderProtectionTests(DemoTestHost host) : IClassFixture<Demo
 
         var response = await http.PostAsync("/" + Constants.CustomMediatorUrl.TrimStart('/'), content);
 
+        // The message tells it apart from a 400 for a malformed body
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains(MediatorConstants.ClientHeaderName, await response.Content.ReadAsStringAsync());
     }
 }
