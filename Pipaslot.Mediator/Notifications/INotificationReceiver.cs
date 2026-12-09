@@ -14,5 +14,9 @@ public interface INotificationReceiver
     /// notification added outside of any action execution, or when <see cref="INotificationProvider"/> was registered with
     /// <c>addContextAccessor: false</c>. Not raised for an action that produced no notification.
     /// </summary>
+    /// <remarks>
+    /// A notification of a nested call is raised once, with the notifications of the root call, unless it has
+    /// <see cref="Notification.StopPropagation"/>: such one is raised when the nested call finishes.
+    /// </remarks>
     event EventHandler<NotificationReceivedEventArgs>? NotificationReceived;
 }

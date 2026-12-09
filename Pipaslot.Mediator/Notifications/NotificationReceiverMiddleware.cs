@@ -18,13 +18,18 @@ public class NotificationReceiverMiddleware : IMediatorMiddleware, INotification
     /// Runs the rest of the pipeline, then raises <see cref="NotificationReceived"/> with all <see cref="Notification"/>s
     /// found in <see cref="MediatorContext.Results"/>, ordered by <see cref="Notification.Time"/>.
     /// </summary>
+    /// <remarks>
+    /// A nested call (<see cref="MediatorContext.IsNested"/>) raises only its notifications with
+    /// <see cref="Notification.StopPropagation"/>. The others are added to the results of the parent call, which raises
+    /// them, so every notification is received once.
+    /// </remarks>
     public async Task Invoke(MediatorContext context, MiddlewareDelegate next)
     {
         await next(context).ConfigureAwait(false);
 
         var notifications = context.Results
-            .Where(r => r is Notification)
-            .Cast<Notification>()
+            .OfType<Notification>()
+            .Where(n => !context.IsNested || n.StopPropagation)
             .OrderBy(m => m.Time)
             .ToArray();
         if (notifications.Any())
