@@ -24,6 +24,11 @@ public class MediatorHttpException(string message, Exception? innerException = n
     /// </summary>
     internal bool IsRequestError { get; private init; }
 
+    /// <summary>
+    /// Status code answering this failure, overriding <see cref="Configuration.ServerMediatorOptions.BadRequestHttpStatusCode"/>.
+    /// </summary>
+    internal int? StatusCode { get; private init; }
+
     internal static MediatorHttpException CreateForInvalidRequest(string? content, Exception? innerException = null)
     {
         return new MediatorHttpException($"Request body '{content}' is not valid JSON contract expected by the mediator.", innerException) { IsRequestError = true };
@@ -73,6 +78,26 @@ public class MediatorHttpException(string message, Exception? innerException = n
         return new MediatorHttpException(
             $"Root action Results contain {count} objects implementing {nameof(IMediatorHttpResult)}, but at most one is allowed. " +
             $"Only one handler in the call chain may forward a {nameof(IMediatorHttpResult)} as its own result.");
+    }
+
+    internal static MediatorHttpException CreateForMissingClientHeader()
+    {
+        return new MediatorHttpException(
+            $"The request does not carry the {MediatorConstants.ClientHeaderName} header required by the server. Enable ClientMediatorOptions.SendClientHeader in AddMediatorClient.")
+        {
+            IsRequestError = true
+        };
+    }
+
+    internal static MediatorHttpException CreateForRequestBodyTooLarge(long? limit)
+    {
+        var limitText = limit is null ? "the limit" : $"the limit of {limit} bytes";
+        return new MediatorHttpException(
+            $"The request body exceeds {limitText} accepted by the server. Raise MaxRequestBodySize of the server (Kestrel or IIS) to accept larger uploads.")
+        {
+            IsRequestError = true,
+            StatusCode = (int)System.Net.HttpStatusCode.RequestEntityTooLarge
+        };
     }
 
     internal static MediatorHttpException CreateForActionNotAllowedOverHttpGet(Type actionType)

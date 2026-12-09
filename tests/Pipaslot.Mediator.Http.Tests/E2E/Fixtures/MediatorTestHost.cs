@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Builder;
+﻿using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,12 +47,14 @@ internal sealed class MediatorTestHost : IAsyncDisposable
     /// <param name="serverOptions">Optional server option overrides.</param>
     /// <param name="clientOptions">Optional client option overrides.</param>
     /// <param name="serverServices">Optional extra server services, e.g. dependencies of a handler.</param>
+    /// <param name="serverPipeline">Optional ASP.NET Core middlewares running before <c>UseMediator</c>, e.g. to simulate host behavior.</param>
     public static async Task<MediatorTestHost> Start(
         Action<IMediatorConfigurator> server,
         Action<IMediatorConfigurator> client,
         Action<ServerMediatorOptions>? serverOptions = null,
         Action<ClientMediatorOptions>? clientOptions = null,
-        Action<IServiceCollection>? serverServices = null)
+        Action<IServiceCollection>? serverServices = null,
+        Action<IApplicationBuilder>? serverPipeline = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
@@ -60,6 +62,7 @@ internal sealed class MediatorTestHost : IAsyncDisposable
         serverServices?.Invoke(builder.Services);
 
         var app = builder.Build();
+        serverPipeline?.Invoke(app);
         app.UseMediator(checkMatchingHandlers: true);
         await app.StartAsync().ConfigureAwait(false);
 
