@@ -30,7 +30,6 @@ services.AddResponseCompression();
 const long maxRequestBodySize = TicketAttachmentUploadDto.MaxSize + 64 * 1024;
 services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = maxRequestBodySize);
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = maxRequestBodySize);
-services.AddHttpContextAccessor();
 
 // A cookie works for prerendering, for the SignalR circuit and for same-origin fetch from WebAssembly
 services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
