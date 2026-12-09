@@ -1,6 +1,7 @@
 using Demo.Client;
 using Microsoft.Extensions.DependencyInjection;
 using Pipaslot.Mediator;
+using Pipaslot.Mediator.Configuration;
 
 namespace Demo.PlaywrightTests.Utils;
 
@@ -21,7 +22,9 @@ internal sealed class MediatorClient : IAsyncDisposable
 
     public IMediator Mediator { get; }
 
-    public static async Task<MediatorClient> For(IPage page)
+    /// <param name="page">Page whose cookies identify the user</param>
+    /// <param name="configure">Optional changes of the client, e.g. actions the server does not know</param>
+    public static async Task<MediatorClient> For(IPage page, Action<IMediatorConfigurator>? configure = null)
     {
         var cookies = await page.Context.CookiesAsync();
 
@@ -34,7 +37,8 @@ internal sealed class MediatorClient : IAsyncDisposable
             return http;
         });
         // The same contract settings as the WebAssembly client of the application
-        services.AddDemoMediatorClient();
+        var configurator = services.AddDemoMediatorClient();
+        configure?.Invoke(configurator);
         return new MediatorClient(services.BuildServiceProvider());
     }
 

@@ -32,7 +32,7 @@ public class TicketStore
         var monitor = Create("carol", "New monitor", "My monitor has dead pixels.", null);
 
         Assign(printer, "bob");
-        AddComment(printer, "bob", "Did you try to restart it?");
+        AddComment(printer, "bob", "Did you try to restart it?", []);
         Assign(monitor, "bob");
         Close(monitor, "bob");
     }
@@ -94,20 +94,11 @@ public class TicketStore
     {
         lock (_lock)
         {
-            if (attachment is not null && _attachmentsSize + attachment.Content.Length > MaxAttachmentsSize)
-            {
-                throw new TicketConflictException("The storage for attachments is full.");
-            }
-
+            FileDownloadDto[] attachments = attachment is null ? [] : [attachment];
+            CheckAttachmentsSpace(attachments);
             var ticket = new Ticket(++_lastId, owner, title, description, DateTime.UtcNow);
             ticket.Timeline.Add(new TicketStatusChangedDto(ticket.CreatedAt, owner, TicketStatus.New));
-            if (attachment is not null)
-            {
-                _attachmentsSize += attachment.Content.Length;
-                ticket.Attachments.Add((Guid.NewGuid(), attachment));
-                ticket.Timeline.Add(new TicketAttachmentAddedDto(ticket.CreatedAt, owner, attachment.FileName));
-            }
-
+            AddAttachments(ticket, owner, ticket.CreatedAt, attachments);
             _tickets.Add(ticket.Id, ticket);
             return ticket.Id;
         }
@@ -129,11 +120,15 @@ public class TicketStore
         }
     }
 
-    public void AddComment(int id, string author, string text)
+    public void AddComment(int id, string author, string text, FileDownloadDto[] attachments)
     {
         lock (_lock)
         {
-            GetOpen(id).Timeline.Add(new TicketCommentAddedDto(DateTime.UtcNow, author, text));
+            var ticket = GetOpen(id);
+            CheckAttachmentsSpace(attachments);
+            var at = DateTime.UtcNow;
+            ticket.Timeline.Add(new TicketCommentAddedDto(at, author, text));
+            AddAttachments(ticket, author, at, attachments);
         }
     }
 
@@ -193,6 +188,26 @@ public class TicketStore
         lock (_lock)
         {
             return log.TryGetValue(user, out var searches) ? searches.ToArray() : [];
+        }
+    }
+
+    /// <summary>Must be called under the lock, before anything is changed</summary>
+    private void CheckAttachmentsSpace(FileDownloadDto[] attachments)
+    {
+        if (_attachmentsSize + attachments.Sum(a => (long)a.Content.Length) > MaxAttachmentsSize)
+        {
+            throw new TicketConflictException("The storage for attachments is full.");
+        }
+    }
+
+    /// <summary>Must be called under the lock</summary>
+    private void AddAttachments(Ticket ticket, string author, DateTime at, FileDownloadDto[] attachments)
+    {
+        foreach (var attachment in attachments)
+        {
+            _attachmentsSize += attachment.Content.Length;
+            ticket.Attachments.Add((Guid.NewGuid(), attachment));
+            ticket.Timeline.Add(new TicketAttachmentAddedDto(at, author, attachment.FileName));
         }
     }
 
