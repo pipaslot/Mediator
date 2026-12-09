@@ -22,9 +22,16 @@ internal class TicketDetailPage(IPage page)
 
     public ILocator Attachment(string fileName) => page.GetByTestId("attachments").GetByRole(AriaRole.Link, new() { Name = fileName });
 
-    public async Task AddComment(string text)
+    public ILocator CommentAttachments => page.GetByTestId("comment-attachments");
+
+    public async Task AddComment(string text, params FilePayload[] attachments)
     {
         await CommentText.FillAsync(text);
+        if (attachments.Length > 0)
+        {
+            await CommentAttachments.SetInputFilesAsync(attachments);
+        }
+
         await AddCommentButton.ClickAsync();
         await Assertions.Expect(Comments.Filter(new() { HasText = text })).ToBeVisibleAsync();
     }

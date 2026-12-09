@@ -68,9 +68,16 @@
         }
     </ul>
 
-    <MediatorForm Model="_comment" Send="@(() => Mediator.Dispatch(new TicketCommentAddCommand(Id, _comment)))" OnSuccess="CommentAdded" Disabled="@(_busy || _addComment?.IsAllowed != true)">
+    <MediatorForm Model="_comment" Send="AddComment" OnSuccess="CommentAdded" Disabled="@(_busy || _addComment?.IsAllowed != true)">
         <InputTextArea class="form-control" rows="2" placeholder="Add a comment" data-testid="comment-text" @bind-Value="_comment.Text"/>
         <ValidationMessage For="() => _comment.Text"/>
+        @* A new key resets the input after a comment was added *@
+        <InputFile @key="_comment" class="form-control mt-2" multiple data-testid="comment-attachments" OnChange="SelectCommentFiles"/>
+        <div class="form-text">Up to @TicketCommentAddCommand.MaxAttachments files, @(TicketAttachmentUploadDto.MaxSize / 1024 / 1024) MB together</div>
+        @if (_commentFilesError is not null)
+        {
+            <div class="validation-message">@_commentFilesError</div>
+        }
         <button type="submit" class="btn btn-primary mt-2" data-testid="add-comment">Add comment</button>
     </MediatorForm>
     <div class="mb-4">@Reason("add-comment", _addComment)</div>
@@ -98,6 +105,8 @@ else if (_error is null)
     private AuthorizeRequestResponse? _escalate;
     private AuthorizeRequestResponse? _addComment;
     private TicketCommentAddDto _comment = new();
+    private IReadOnlyList<IBrowserFile> _commentFiles = [];
+    private string? _commentFilesError;
     private string? _error;
     private bool _busy;
 
@@ -171,9 +180,41 @@ else if (_error is null)
         }
     }
 
+    private void SelectCommentFiles(InputFileChangeEventArgs e)
+    {
+        // Checked on selection, because the files are not a part of the validated model. The server checks them again.
+        IReadOnlyList<IBrowserFile> files = e.FileCount > TicketCommentAddCommand.MaxAttachments ? [] : e.GetMultipleFiles(TicketCommentAddCommand.MaxAttachments);
+        var tooBig = files.Sum(f => f.Size) > TicketAttachmentUploadDto.MaxSize;
+        _commentFiles = files.Count == e.FileCount && !tooBig ? files : [];
+        _commentFilesError = _commentFiles.Count == e.FileCount
+            ? null
+            : $"Select up to {TicketCommentAddCommand.MaxAttachments} files, {TicketAttachmentUploadDto.MaxSize / 1024 / 1024} MB together.";
+    }
+
+    private async Task<IMediatorResponse> AddComment()
+    {
+        // Every stream is a separate part of one multipart request
+        var streams = _commentFiles.Select(f => f.OpenReadStream(TicketAttachmentUploadDto.MaxSize)).ToArray();
+        try
+        {
+            var attachments = _commentFiles
+                .Select((f, i) => new TicketAttachmentUploadDto(f.Name, f.ContentType, streams[i]))
+                .ToArray();
+            return await Mediator.Dispatch(new TicketCommentAddCommand(Id, _comment, attachments));
+        }
+        finally
+        {
+            foreach (var stream in streams)
+            {
+                await stream.DisposeAsync();
+            }
+        }
+    }
+
     private async Task CommentAdded()
     {
         _comment = new();
+        _commentFiles = [];
         await Load();
     }
 
