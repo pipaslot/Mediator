@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using Pipaslot.Mediator.Abstractions;
 using Pipaslot.Mediator.Configuration;
 using Pipaslot.Mediator.Http.Configuration;
@@ -137,9 +138,18 @@ public class MediatorMiddleware(RequestDelegate next, ServerMediatorOptions opti
                 : await mediator.Dispatch(action, context.RequestAborted).ConfigureAwait(false);
             return mediatorResponse;
         }
+        catch (MediatorHttpException ex)
+        {
+            // Transport error authored by the library, naming the cause (invalid contract, untrusted type, GET not allowed)
+            return new MediatorResponse(ex.Message);
+        }
         catch (Exception ex)
         {
-            return new MediatorResponse(ex.Message);
+            // Anything else (form reader failure, exceeded body size limit, configuration error) may carry internal
+            // detail: the full exception goes to the log only, the client gets a generic message.
+            var logger = context.RequestServices.GetService(typeof(ILogger<MediatorMiddleware>)) as ILogger;
+            logger?.LogError(ex, "Mediator endpoint failed to process the request.");
+            return new MediatorResponse(Mediator.GenericErrorMessage);
         }
     }
 
