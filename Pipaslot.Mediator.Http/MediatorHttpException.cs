@@ -19,8 +19,8 @@ public class MediatorHttpException(string message, Exception? innerException = n
 {
     /// <summary>
     /// The request itself is at fault (unreadable contract, unknown or untrusted action type, GET not allowed), as opposed
-    /// to a server misconfiguration. The server answers such failures with 400 Bad Request unless
-    /// <see cref="Configuration.ServerMediatorOptions.ErrorHttpStatusCode"/> was changed.
+    /// to a server misconfiguration. The server answers such failures with
+    /// <see cref="Configuration.ServerMediatorOptions.BadRequestHttpStatusCode"/>.
     /// </summary>
     internal bool IsRequestError { get; private init; }
 

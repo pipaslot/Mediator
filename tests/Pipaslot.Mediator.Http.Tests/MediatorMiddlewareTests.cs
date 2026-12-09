@@ -252,7 +252,7 @@ public class MediatorMiddlewareTests
     }
 
     [Fact]
-    public async Task Invoke_RequestErrorWithCustomErrorStatusCode_UsesCustomStatusCode()
+    public async Task Invoke_RequestErrorWithCustomBadRequestStatusCode_UsesCustomStatusCode()
     {
         var mediator = Substitute.For<IMediator>();
         var serializer = Substitute.For<IContractSerializer>();
@@ -262,7 +262,7 @@ public class MediatorMiddlewareTests
         var services = CreateServiceProvider(mediator, serializer, configure: o =>
         {
             o.HttpGetConditions.Allow(_ => false);
-            o.ErrorHttpStatusCode = 422;
+            o.BadRequestHttpStatusCode = 422;
         });
         var sut = services.GetRequiredService<MediatorMiddleware>();
         var response = new FakeResponse();

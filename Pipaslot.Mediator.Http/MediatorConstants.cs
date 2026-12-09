@@ -16,6 +16,12 @@ public class MediatorConstants
     public const int ErrorHttpStatusCode = 500;
 
     /// <summary>
+    /// Default HTTP status code of a request rejected as invalid before reaching the pipeline; see
+    /// <see cref="Configuration.ServerMediatorOptions.BadRequestHttpStatusCode"/>.
+    /// </summary>
+    public const int BadRequestHttpStatusCode = 400;
+
+    /// <summary>
     /// Name of the query-string parameter carrying the JSON-serialized action in an HTTP GET request.
     /// </summary>
     public const string ActionQueryParamName = "action";
