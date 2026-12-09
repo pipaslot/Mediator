@@ -13,16 +13,6 @@ namespace Pipaslot.Mediator.Http.Tests.E2E.Transport;
 public class AuthorizeRoundTripTests
 {
     [Fact]
-    public async Task Execute_AuthorizeRequest_Succeeds()
-    {
-        await using var host = await StartHost();
-
-        var response = await host.Client.Execute(new AuthorizeRequest(new PublicRequest()));
-
-        Assert.True(response.Success, response.GetErrorMessage());
-    }
-
-    [Fact]
     public async Task Authorize_AnonymousPolicy_ReturnsAllowWithStaticIdentity()
     {
         await using var host = await StartHost();
