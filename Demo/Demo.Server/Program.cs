@@ -84,12 +84,14 @@ mediator
     .Use<CallStackLoggerMiddleware>()
     .Use<ValidationMiddleware>()
     .UseWhenAction<TicketCustomerNotifyCommand>(s => s.UseDirectHttpCallProtection())
+    .UseWhenAction<TicketExternalSyncCommand>(s => s.UseDirectHttpCallProtection())
     .UseWhenAction<ITicketCommand>(s => s.Use<AuditMiddleware>());
 ////////
 
 // Validators live in Contracts, the forms of the client validate the same rules
 services.AddContractValidators();
 services.AddSingleton<TicketStore>();
+services.AddSingleton<VendorHelpdeskClient>();
 services.AddScoped<CurrentUser>();
 
 // Must follow AddMediatorServer, which registers an accessor reading HttpContext only

@@ -15,7 +15,7 @@ public class TicketDetailRoundTripTests(DemoTestHost host) : IClassFixture<DemoT
     public async Task Execute_DetailOfTicketWithAttachmentAndComment_TimelineKeepsConcreteItemTypes()
     {
         await using var client = host.CreateClient(Users.Customer);
-        var ticketId = await client.CreateTicket(new TicketAttachmentUploadDto("log.txt", "text/plain", new MemoryStream([1, 2, 3])));
+        var ticketId = await client.CreateTicket(attachment: new TicketAttachmentUploadDto("log.txt", "text/plain", new MemoryStream([1, 2, 3])));
         await client.Mediator.DispatchUnhandled(new TicketCommentAddCommand(ticketId, new TicketCommentAddDto { Text = "Still broken" }));
 
         var detail = await client.Mediator.ExecuteUnhandled(new TicketDetailQuery(ticketId));
@@ -30,7 +30,7 @@ public class TicketDetailRoundTripTests(DemoTestHost host) : IClassFixture<DemoT
     public async Task Execute_DetailOfTicketWithAttachment_AttachmentHasUploadedSize()
     {
         await using var client = host.CreateClient(Users.Customer);
-        var ticketId = await client.CreateTicket(new TicketAttachmentUploadDto("log.txt", "text/plain", new MemoryStream([1, 2, 3])));
+        var ticketId = await client.CreateTicket(attachment: new TicketAttachmentUploadDto("log.txt", "text/plain", new MemoryStream([1, 2, 3])));
 
         var detail = await client.Mediator.ExecuteUnhandled(new TicketDetailQuery(ticketId));
 

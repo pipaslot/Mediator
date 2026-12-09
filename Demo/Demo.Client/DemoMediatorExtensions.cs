@@ -50,9 +50,8 @@ public static class DemoMediatorExtensions
         configurator
             .AddPipelineForAuthorizationRequest(p => p.UseWhen((_, services) => isLongLivedScope?.Invoke(services) ?? true,
                 s => s.Use<AuthCacheMediatorMiddleware>()))
-            // Root calls only. Notifications of a nested call are propagated to its parent, so on the server they would
-            // be received twice.
-            .UseWhen((_, services) => IsRootCall(services), s => s.UseNotificationReceiver())
+            // Raises the notifications of root calls only, a nested call passes its notifications to its parent
+            .UseNotificationReceiver()
             // Root calls only. A nested request runs inside a command, which must not be stopped halfway by leaving the page.
             .UseWhen((action, services) => action is IRequest && IsRootCall(services),
                 s => s.Use<CancellationOnNavigationMediatorMiddleware>())

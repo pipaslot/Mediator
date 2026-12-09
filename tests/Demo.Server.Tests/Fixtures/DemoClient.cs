@@ -25,10 +25,12 @@ public sealed class DemoClient : IAsyncDisposable
     /// <summary>
     /// Creates a ticket with a unique title, so that a test does not depend on the tickets of other tests
     /// </summary>
+    /// <param name="titlePrefix">Start of the title, followed by a unique suffix</param>
+    /// <param name="attachment">Optional attachment uploaded with the ticket</param>
     /// <returns>Id of the new ticket</returns>
-    public async Task<int> CreateTicket(TicketAttachmentUploadDto? attachment = null)
+    public async Task<int> CreateTicket(string titlePrefix = "Test", TicketAttachmentUploadDto? attachment = null)
     {
-        var title = $"Test {Guid.NewGuid():N}";
+        var title = $"{titlePrefix} {Guid.NewGuid():N}";
         await Mediator.DispatchUnhandled(new TicketCreateCommand(new TicketCreateDto { Title = title, Description = "Created by a test" }, attachment));
         var tickets = await Mediator.ExecuteUnhandled(new TicketListQuery());
         return tickets.Single(t => t.Title == title).Id;
