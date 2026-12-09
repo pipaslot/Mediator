@@ -1,0 +1,84 @@
+name: Demo E2E
+# No path filter: the Demo is the end-to-end test of the library, so a library change must run it too
+on:
+  pull_request:
+    branches: [main, next]
+  push:
+    branches: [main, next]
+permissions:
+  contents: read
+jobs:
+  e2e:
+    name: e2e (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: server
+            render-mode: Server
+            prerender: 'true'
+          - mode: wasm
+            render-mode: WebAssembly
+            prerender: 'true'
+          - mode: wasm-noprerender
+            render-mode: WebAssembly
+            prerender: 'false'
+          - mode: auto
+            render-mode: Auto
+            prerender: 'true'
+    env:
+      APP_URL: http://localhost:5050
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # MinVer needs full tag history to compute the version
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build
+        run: |
+          dotnet build Demo/Demo.Server
+          dotnet build tests/Demo.PlaywrightTests
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          # The Playwright version, which decides the browser build, is set by the packages in this file
+          key: playwright-${{ runner.os }}-${{ hashFiles('tests/Directory.Packages.props') }}
+
+      - name: Install Chromium
+        run: pwsh tests/Demo.PlaywrightTests/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Start the Demo
+        env:
+          # Development serves the static web assets of a build that was not published.
+          # A launch profile would override all of these variables.
+          ASPNETCORE_ENVIRONMENT: Development
+          ASPNETCORE_URLS: ${{ env.APP_URL }}
+          Demo__RenderMode: ${{ matrix.render-mode }}
+          Demo__Prerender: ${{ matrix.prerender }}
+        run: |
+          nohup dotnet run --project Demo/Demo.Server --no-build --no-launch-profile > app.log 2>&1 &
+          curl --silent --show-error --fail --output /dev/null --retry 30 --retry-delay 2 --retry-all-errors "$APP_URL"
+
+      - name: Test
+        env:
+          E2E__BaseUrl: ${{ env.APP_URL }}
+          E2E__RenderMode: ${{ matrix.render-mode }}
+          E2E__Prerender: ${{ matrix.prerender }}
+        run: dotnet run --project tests/Demo.PlaywrightTests --no-build -- --maximum-parallel-tests 4
+
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-failure-${{ matrix.mode }}
+          path: |
+            app.log
+            tests/Demo.PlaywrightTests/bin/Debug/net10.0/playwright-artifacts
+          if-no-files-found: ignore

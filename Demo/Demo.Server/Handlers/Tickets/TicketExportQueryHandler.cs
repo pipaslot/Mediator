@@ -1,0 +1,33 @@
+using Demo.Contracts;
+using Demo.Contracts.Tickets;
+using Demo.Server.Infrastructure.Identity;
+using Demo.Server.Infrastructure.Tickets;
+using Pipaslot.Mediator;
+using System.Text;
+
+namespace Demo.Server.Handlers.Tickets;
+
+public class TicketExportQueryHandler(TicketStore store, CurrentUser user) : IRequestHandler<TicketExportQuery, FileDownloadDto>
+{
+    public Task<FileDownloadDto> Handle(TicketExportQuery action, CancellationToken cancellationToken)
+    {
+        var csv = new StringBuilder("Id,Title,Owner,AssignedTo,Status\r\n");
+        foreach (var ticket in TicketPolicies.Visible(store, user.Name, user.IsStaff))
+        {
+            csv.Append($"{ticket.Id},{Escape(ticket.Title)},{ticket.Owner},{ticket.AssignedTo},{ticket.Status}\r\n");
+        }
+
+        return Task.FromResult(new FileDownloadDto("tickets.csv", "text/csv; charset=utf-8", Encoding.UTF8.GetBytes(csv.ToString())));
+    }
+
+    private static string Escape(string value)
+    {
+        // Spreadsheets evaluate cells starting with these characters as formulas
+        if (value.Length > 0 && "=+-@\t\r".Contains(value[0]))
+        {
+            value = "'" + value;
+        }
+
+        return $"\"{value.Replace("\"", "\"\"")}\"";
+    }
+}

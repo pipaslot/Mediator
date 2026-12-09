@@ -1,0 +1,166 @@
+@page "/tickets/{Id:int}"
+@attribute [Authorize]
+@using Pipaslot.Mediator.Authorization
+@using Pipaslot.Mediator.Http
+@inject IMediatorUrlFormatter UrlFormatter
+
+<PageTitle>Ticket #@Id</PageTitle>
+
+<h3>Ticket #@Id</h3>
+
+<ErrorAlert Message="@_error"/>
+
+@if (_detail is { } detail)
+{
+    <h4 data-testid="ticket-title">@detail.Ticket.Title</h4>
+    <p>
+        <span class="badge bg-info" data-testid="ticket-status">@detail.Ticket.Status</span>
+        <span class="ms-2">Owner: @detail.Ticket.Owner</span>
+        <span class="ms-2">Assigned to: <span data-testid="ticket-assignee">@(detail.Ticket.AssignedTo ?? "nobody")</span></span>
+    </p>
+    <p data-testid="ticket-description">@detail.Description</p>
+
+    <div class="d-flex flex-wrap gap-3 mb-3">
+        @ActionButton("assign", "Assign to me", _assign, () => Run(new TicketAssignCommand(Id)))
+        @ActionButton("close", "Close ticket", _close, () => Run(new TicketCloseCommand(Id)))
+    </div>
+
+    @if (detail.Attachments.Length > 0)
+    {
+        <h5>Attachments</h5>
+        <ul data-testid="attachments">
+            @foreach (var attachment in detail.Attachments)
+            {
+                @* The download attribute also keeps the Blazor router from handling the link *@
+                <li>
+                    <a href="@UrlFormatter.FormatHttpGet(new TicketAttachmentDownloadQuery(Id, attachment.Id))" download="@attachment.FileName">@attachment.FileName</a>
+                    <small class="text-muted">(@attachment.Size B)</small>
+                </li>
+            }
+        </ul>
+    }
+
+    <h5>Timeline</h5>
+    <ul class="list-group mb-3" data-testid="timeline">
+        @foreach (var item in detail.Timeline)
+        {
+            <li class="list-group-item">
+                <small class="text-muted">@Time(item.At) @item.Author</small>
+                @switch (item)
+                {
+                    case TicketStatusChangedDto changed:
+                        <div>Status changed to <strong>@changed.Status</strong></div>
+                        break;
+                    case TicketCommentAddedDto comment:
+                        <div data-testid="comment">@comment.Text</div>
+                        break;
+                    case TicketAttachmentAddedDto added:
+                        <div>Attached <em>@added.FileName</em></div>
+                        break;
+                }
+            </li>
+        }
+    </ul>
+
+    <MediatorForm Model="_comment" Send="@(() => Mediator.Dispatch(new TicketCommentAddCommand(Id, _comment)))" OnSuccess="CommentAdded" Disabled="@(_busy || _addComment?.IsAllowed != true)">
+        <InputTextArea class="form-control" rows="2" placeholder="Add a comment" data-testid="comment-text" @bind-Value="_comment.Text"/>
+        <ValidationMessage For="() => _comment.Text"/>
+        <button type="submit" class="btn btn-primary mt-2" data-testid="add-comment">Add comment</button>
+    </MediatorForm>
+    <div class="mb-4">@Reason("add-comment", _addComment)</div>
+
+    @if (detail.History.Length > 0)
+    {
+        <h5>History</h5>
+        <ul class="small text-muted" data-testid="history">
+            @foreach (var entry in detail.History)
+            {
+                <li>@Time(entry.At) @entry.User: @entry.Action</li>
+            }
+        </ul>
+    }
+}
+else if (_error is null)
+{
+    <p class="text-muted">Loading...</p>
+}
+
+@code {
+    private TicketDetailDto? _detail;
+    private AuthorizeRequestResponse? _assign;
+    private AuthorizeRequestResponse? _close;
+    private AuthorizeRequestResponse? _addComment;
+    private TicketCommentAddDto _comment = new();
+    private string? _error;
+    private bool _busy;
+
+    [Parameter]
+    public int Id { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _detail = null;
+        _error = null;
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        var response = await Mediator.Execute(new TicketDetailQuery(Id));
+        if (!response.Success)
+        {
+            _detail = null;
+            _error = response.GetErrorMessage();
+            return;
+        }
+
+        // The server decides what the user can do now. The same rules are enforced when the command is sent.
+        _assign = await Mediator.Authorize(new TicketAssignCommand(Id));
+        _close = await Mediator.Authorize(new TicketCloseCommand(Id));
+        _addComment = await Mediator.Authorize(new TicketCommentAddCommand(Id, new TicketCommentAddDto()));
+        _detail = response.Result;
+    }
+
+    private async Task Run(IMessage command)
+    {
+        _busy = true;
+        _error = null;
+        var response = await Mediator.Dispatch(command);
+        if (response.Success)
+        {
+            await Load();
+        }
+        else
+        {
+            _error = response.GetErrorMessage();
+        }
+
+        _busy = false;
+    }
+
+    private async Task CommentAdded()
+    {
+        _comment = new();
+        await Load();
+    }
+
+    private RenderFragment ActionButton(string testId, string text, AuthorizeRequestResponse? access, Func<Task> onClick) => __builder =>
+    {
+        <div>
+            <button type="button" class="btn btn-outline-primary" data-testid="@testId"
+                    disabled="@(_busy || access?.IsAllowed != true)" @onclick="onClick">@text</button>
+            @Reason(testId, access)
+        </div>
+    };
+
+    private RenderFragment Reason(string testId, AuthorizeRequestResponse? access) => __builder =>
+    {
+        if (access is { IsAllowed: false })
+        {
+            <div class="small text-muted" data-testid="@($"{testId}-reason")">@access.Reason</div>
+        }
+    };
+
+    private static string Time(DateTime utc) => utc.ToString("yyyy-MM-dd HH:mm 'UTC'");
+
+}

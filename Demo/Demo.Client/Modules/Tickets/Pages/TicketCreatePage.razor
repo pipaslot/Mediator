@@ -1,0 +1,53 @@
+@page "/tickets/new"
+@attribute [Authorize]
+@inject NavigationManager Navigation
+
+<PageTitle>New ticket</PageTitle>
+
+<h3>New ticket</h3>
+
+<MediatorForm Model="_input" Send="Create" OnSuccess="@(() => Navigation.NavigateTo(""))">
+    <div class="mb-3">
+        <label class="form-label" for="title">Title</label>
+        <InputText class="form-control" id="title" data-testid="title" @bind-Value="_input.Title"/>
+        <ValidationMessage For="() => _input.Title"/>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="description">Description</label>
+        <InputTextArea class="form-control" id="description" rows="4" data-testid="description" @bind-Value="_input.Description"/>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="attachment">Attachment (optional, up to @(TicketAttachmentUploadDto.MaxSize / 1024 / 1024) MB)</label>
+        <InputFile class="form-control" id="attachment" data-testid="attachment" OnChange="SelectFile"/>
+        @if (_fileError is not null)
+        {
+            <div class="validation-message">@_fileError</div>
+        }
+    </div>
+    <button type="submit" class="btn btn-primary" data-testid="create">Create</button>
+</MediatorForm>
+
+@code {
+    private readonly TicketCreateDto _input = new();
+    private IBrowserFile? _file;
+    private string? _fileError;
+
+    private void SelectFile(InputFileChangeEventArgs e)
+    {
+        // Checked on selection, because the file is not a part of the validated model. The server checks it again while reading.
+        _file = e.File.Size > TicketAttachmentUploadDto.MaxSize ? null : e.File;
+        _fileError = _file is null ? $"Attachment can not be bigger than {TicketAttachmentUploadDto.MaxSize / 1024 / 1024} MB." : null;
+    }
+
+    private async Task<IMediatorResponse> Create()
+    {
+        // The default limit of OpenReadStream is much lower than the one of this application
+        await using var content = _file?.OpenReadStream(TicketAttachmentUploadDto.MaxSize);
+        var attachment = _file is null || content is null
+            ? null
+            : new TicketAttachmentUploadDto(_file.Name, _file.ContentType, content);
+
+        return await Mediator.Dispatch(new TicketCreateCommand(_input, attachment));
+    }
+
+}
