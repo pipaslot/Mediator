@@ -1,14 +1,39 @@
 using Demo.Client.MediatorMiddlewares;
+using Demo.Contracts;
 using Demo.Contracts.Tickets;
 using Microsoft.Extensions.DependencyInjection;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Configuration;
+using Pipaslot.Mediator.Http;
 using Pipaslot.Mediator.Middlewares;
 
 namespace Demo.Client;
 
 public static class DemoMediatorExtensions
 {
+    /// <summary>
+    /// The HTTP client of the mediator endpoint. The browser and every other caller of the endpoint (tests) share it,
+    /// so that they agree with the server on the contract: the endpoint, the serializer settings, the trusted result
+    /// types and the CSRF header.
+    /// </summary>
+    public static IMediatorConfigurator AddDemoMediatorClient(this IServiceCollection services)
+    {
+        return services.AddMediatorClient(o =>
+            {
+                o.Endpoint = Constants.CustomMediatorUrl;
+                o.IgnoreReadOnlyProperties = true;
+                o.AddContextAccessor = false; // Reduce overhead per every mediator call
+                // CSRF protection: the server rejects POST requests without this header
+                o.SendClientHeader = true;
+                // Deserialize only known types. Result types of the actions are trusted automatically, but not
+                // the implementations of interfaces nested in them, like the items of the ticket timeline.
+                o.AddCredibleResultAssemblyOf<IHttpGetAllowed>();
+            })
+            .AddActionsFromAssemblyOf<IHttpGetAllowed>()
+            // A cancelled HTTP call is expected, not an unexpected error
+            .AddExceptionHandler<OperationCanceledExceptionHandler>();
+    }
+
     /// <summary>
     /// Middlewares serving the UI. They run in the browser for WebAssembly, and on the server for prerendering
     /// and InteractiveServer, so every one of them must keep its state per scope (per user).

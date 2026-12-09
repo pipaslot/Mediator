@@ -14,8 +14,6 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
-        <PackageReference Include="Microsoft.Extensions.Logging" />
         <PackageReference Include="Shouldly" />
         <PackageReference Include="TUnit" />
         <PackageReference Include="TUnit.Playwright" />
@@ -29,7 +27,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Demo\Demo.Contracts\Demo.Contracts.csproj" />
+        <ProjectReference Include="..\..\Demo\Demo.Client\Demo.Client.csproj" />
     </ItemGroup>
 
 </Project>
