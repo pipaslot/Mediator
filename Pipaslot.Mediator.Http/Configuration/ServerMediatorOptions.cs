@@ -67,6 +67,20 @@ public class ServerMediatorOptions : BaseMediatorOptions<ServerMediatorOptions>
     /// </remarks>
     public bool RequireClientHeader { get; set; }
 
+    /// <summary>
+    /// Maximum size in bytes of a request body accepted by the mediator endpoint, including all uploaded files of a
+    /// multipart request. <c>null</c> (default) leaves the limit to the server (Kestrel/IIS, 30 MB by default).
+    /// </summary>
+    /// <remarks>
+    /// Enforced before the body is read, so an oversized upload is not buffered (multipart files spill to disk) before a
+    /// handler can reject it: a request whose <c>Content-Length</c> exceeds the limit gets 413 Payload Too Large without the
+    /// pipeline running. For a body without <c>Content-Length</c> (chunked), the limit is handed to the server through
+    /// <c>IHttpMaxRequestBodySizeFeature</c>, which aborts reading once it is exceeded; that failure is logged and the client
+    /// gets the generic error. Prefer this over raising the server-wide limit only for the mediator endpoint, and keep
+    /// per-action size rules (e.g. a 5 MB attachment) in handlers or validators.
+    /// </remarks>
+    public long? MaxRequestBodySize { get; set; }
+
     #region HTTP GET allowlist
 
     /// <summary>

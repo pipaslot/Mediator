@@ -24,6 +24,11 @@ public class MediatorHttpException(string message, Exception? innerException = n
     /// </summary>
     internal bool IsRequestError { get; private init; }
 
+    /// <summary>
+    /// Status code answering this failure, overriding <see cref="Configuration.ServerMediatorOptions.BadRequestHttpStatusCode"/>.
+    /// </summary>
+    internal int? StatusCode { get; private init; }
+
     internal static MediatorHttpException CreateForInvalidRequest(string? content, Exception? innerException = null)
     {
         return new MediatorHttpException($"Request body '{content}' is not valid JSON contract expected by the mediator.", innerException) { IsRequestError = true };
@@ -81,6 +86,15 @@ public class MediatorHttpException(string message, Exception? innerException = n
             $"The request does not carry the {MediatorConstants.ClientHeaderName} header required by the server. Enable ClientMediatorOptions.SendClientHeader in AddMediatorClient.")
         {
             IsRequestError = true
+        };
+    }
+
+    internal static MediatorHttpException CreateForRequestBodyTooLarge(long limit)
+    {
+        return new MediatorHttpException($"The request body exceeds the limit of {limit} bytes accepted by the server.")
+        {
+            IsRequestError = true,
+            StatusCode = 413
         };
     }
 

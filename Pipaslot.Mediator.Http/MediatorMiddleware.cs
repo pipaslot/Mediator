@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Logging;
 using Pipaslot.Mediator.Abstractions;
 using Pipaslot.Mediator.Configuration;
@@ -101,6 +102,11 @@ public class MediatorMiddleware(RequestDelegate next, ServerMediatorOptions opti
                 throw MediatorHttpException.CreateForMissingClientHeader();
             }
 
+            if (isPost && option.MaxRequestBodySize is { } maxBodySize)
+            {
+                ApplyRequestBodyLimit(context, maxBodySize);
+            }
+
             IMediatorAction action;
             var mediator = CreateMediator(context);
             if (!context.Request.HasFormContentType)
@@ -150,7 +156,7 @@ public class MediatorMiddleware(RequestDelegate next, ServerMediatorOptions opti
             var response = new MediatorResponse(ex.Message);
             // A faulty request is the caller's error, reported with its own status code rather than as a server failure
             return ex.IsRequestError
-                ? new MediatorResponse(false, [..response.Results, new ResponseStatusCodeHint(option.BadRequestHttpStatusCode)])
+                ? new MediatorResponse(false, [..response.Results, new ResponseStatusCodeHint(ex.StatusCode ?? option.BadRequestHttpStatusCode)])
                 : response;
         }
         catch (Exception ex)
@@ -160,6 +166,22 @@ public class MediatorMiddleware(RequestDelegate next, ServerMediatorOptions opti
             var logger = context.RequestServices.GetService(typeof(ILogger<MediatorMiddleware>)) as ILogger;
             logger?.LogError(ex, "Mediator endpoint failed to process the request.");
             return new MediatorResponse(Mediator.GenericErrorMessage);
+        }
+    }
+
+    private static void ApplyRequestBodyLimit(HttpContext context, long maxBodySize)
+    {
+        if (context.Request.ContentLength > maxBodySize)
+        {
+            throw MediatorHttpException.CreateForRequestBodyTooLarge(maxBodySize);
+        }
+
+        // Covers bodies without Content-Length; the feature is absent on hosts that do not support it (e.g. TestServer)
+        var sizeFeature = context.Features.Get<IHttpMaxRequestBodySizeFeature>();
+        if (sizeFeature is { IsReadOnly: false }
+            && (sizeFeature.MaxRequestBodySize is null || sizeFeature.MaxRequestBodySize > maxBodySize))
+        {
+            sizeFeature.MaxRequestBodySize = maxBodySize;
         }
     }
 
