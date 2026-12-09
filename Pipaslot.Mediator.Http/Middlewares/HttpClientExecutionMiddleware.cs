@@ -59,8 +59,11 @@ public class HttpClientExecutionMiddleware(
             var url = options.Endpoint + $"?type={context.ActionIdentifier}";
             using var request = new HttpRequestMessage(HttpMethod.Post, url);
             request.Content = GetHttpContent(context);
-            // Lets the server tell its own client from a cross-site form post (ServerMediatorOptions.RequireClientHeader)
-            request.Headers.Add(MediatorConstants.ClientHeaderName, "1");
+            if (options.SendClientHeader)
+            {
+                // Lets the server tell its own client from a cross-site form post (ServerMediatorOptions.RequireClientHeader)
+                request.Headers.Add(MediatorConstants.ClientHeaderName, "1");
+            }
             response = await httpClient.SendAsync(request, context.CancellationToken).ConfigureAwait(false);
             // We do not check for successful status code.
             // It is completely up to server configuration what status code will be sent when action processing failed on server.

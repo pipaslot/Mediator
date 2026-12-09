@@ -10,7 +10,7 @@ namespace Pipaslot.Mediator.Http.Tests.E2E.Transport;
 /// <summary>
 /// The server requires the client header (<c>RequireClientHeader</c>) as CSRF protection. A POST a cross-site page could
 /// forge without a CORS preflight (<c>text/plain</c>, <c>multipart/form-data</c>) carries no custom header and must be
-/// rejected before the handler runs, while the mediator client keeps working because it always sends the header.
+/// rejected before the handler runs, while the mediator client keeps working once it sends the header (<c>SendClientHeader</c>).
 /// </summary>
 public class ClientHeaderProtectionTests
 {
@@ -29,6 +29,18 @@ public class ClientHeaderProtectionTests
         var response = await host.Client.Execute(new Ping());
 
         Assert.True(response.Success, response.GetErrorMessage());
+    }
+
+    [Fact]
+    public async Task Execute_HeaderRequiredButClientDoesNotSendIt_ClientReceivesFailure()
+    {
+        await using var host = await StartHost(requireHeader: true, sendHeader: false);
+
+        var response = await host.Client.Execute(new Ping());
+
+        Assert.True(response.Failure);
+        Assert.Contains(MediatorConstants.ClientHeaderName, response.GetErrorMessage());
+        Assert.Equal(0, PingHandler.Calls);
     }
 
     [Fact]
@@ -68,12 +80,13 @@ public class ClientHeaderProtectionTests
         Assert.Equal(1, PingHandler.Calls);
     }
 
-    private static Task<MediatorTestHost> StartHost(bool requireHeader)
+    private static Task<MediatorTestHost> StartHost(bool requireHeader, bool sendHeader = true)
     {
         return MediatorTestHost.Start(
             server: s => s.AddActions([typeof(Ping)]).AddHandlers([typeof(PingHandler)]),
             client: c => c.AddActions([typeof(Ping)]),
-            serverOptions: o => o.RequireClientHeader = requireHeader);
+            serverOptions: o => o.RequireClientHeader = requireHeader,
+            clientOptions: o => o.SendClientHeader = sendHeader);
     }
 
     private record Ping : IRequest<string>;

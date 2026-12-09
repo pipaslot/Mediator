@@ -13,4 +13,15 @@ public class ClientMediatorOptions : BaseMediatorOptions<ClientMediatorOptions>
 {
     /// <inheritdoc/>
     public override bool AddContextAccessor { get; set; } = false;
+
+    /// <summary>
+    /// Send the <see cref="MediatorConstants.ClientHeaderName"/> header with every request. Disabled by default.
+    /// </summary>
+    /// <remarks>
+    /// Enable it together with <see cref="ServerMediatorOptions.RequireClientHeader"/> on the server, which rejects requests
+    /// without the header as CSRF protection. When the client runs on a different origin than the server, the server's CORS
+    /// policy has to allow the header (<c>WithHeaders(MediatorConstants.ClientHeaderName)</c> or <c>AllowAnyHeader()</c>),
+    /// otherwise the browser's preflight blocks every mediator call.
+    /// </remarks>
+    public bool SendClientHeader { get; set; }
 }

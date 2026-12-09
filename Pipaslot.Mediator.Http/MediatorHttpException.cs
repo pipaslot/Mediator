@@ -78,7 +78,7 @@ public class MediatorHttpException(string message, Exception? innerException = n
     internal static MediatorHttpException CreateForMissingClientHeader()
     {
         return new MediatorHttpException(
-            $"The request does not carry the {MediatorConstants.ClientHeaderName} header required by the server. Requests sent by AddMediatorClient carry it automatically.")
+            $"The request does not carry the {MediatorConstants.ClientHeaderName} header required by the server. Enable ClientMediatorOptions.SendClientHeader in AddMediatorClient.")
         {
             IsRequestError = true
         };

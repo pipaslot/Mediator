@@ -27,7 +27,8 @@ public class MediatorConstants
     public const string ActionQueryParamName = "action";
 
     /// <summary>
-    /// Name of the request header <c>AddMediatorClient</c> sends with every POST. A cross-site form or <c>fetch</c> cannot add a
+    /// Name of the request header <c>AddMediatorClient</c> sends with every POST when
+    /// <see cref="Configuration.ClientMediatorOptions.SendClientHeader"/> is enabled. A cross-site form or <c>fetch</c> cannot add a
     /// custom header without a CORS preflight, so the server can require it as CSRF protection; see
     /// <see cref="Configuration.ServerMediatorOptions.RequireClientHeader"/>.
     /// </summary>
