@@ -1,4 +1,4 @@
-namespace Demo.Server.Tests.Fixtures;
+namespace Demo.Server.Tests.TestInfrastructure;
 
 /// <summary>Names of the fictional users of the Demo, see <c>DemoUsers</c></summary>
 public static class Users

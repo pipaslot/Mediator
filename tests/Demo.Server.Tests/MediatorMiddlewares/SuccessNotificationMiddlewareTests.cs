@@ -1,17 +1,17 @@
 using Demo.Contracts.Tickets;
 using Demo.Server.MediatorMiddlewares;
-using Demo.Server.Tests.Fixtures;
+using Demo.Server.Tests.TestInfrastructure;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Notifications;
 
-namespace Demo.Server.Tests.E2E.Endpoint;
+namespace Demo.Server.Tests.MediatorMiddlewares;
 
 /// <summary>
 /// A successful call over HTTP returns the notifications for the user beside its result. A command gets exactly one success
 /// notification: its own, or the generic one of <see cref="SuccessNotificationMiddleware"/>. A second one would mean that the
 /// middleware runs twice, or also for a nested call. A query gets none.
 /// </summary>
-public class CommandNotificationTests(DemoTestHost host) : IClassFixture<DemoTestHost>
+public class SuccessNotificationMiddlewareTests(DemoTestHost host) : IClassFixture<DemoTestHost>
 {
     [Fact]
     public async Task Dispatch_CommandWithoutOwnNotification_ReturnsGenericSuccessNotification()

@@ -2,7 +2,7 @@ using Demo.Contracts.Tickets;
 using Microsoft.Extensions.DependencyInjection;
 using Pipaslot.Mediator;
 
-namespace Demo.Server.Tests.Fixtures;
+namespace Demo.Server.Tests.TestInfrastructure;
 
 /// <summary>
 /// Client side of <see cref="DemoTestHost"/>: a mediator sending actions over HTTP, as one signed in user

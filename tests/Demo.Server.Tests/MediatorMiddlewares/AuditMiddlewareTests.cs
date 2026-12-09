@@ -1,16 +1,16 @@
 using Demo.Contracts.Tickets;
 using Demo.Server.MediatorMiddlewares;
-using Demo.Server.Tests.Fixtures;
+using Demo.Server.Tests.TestInfrastructure;
 using Pipaslot.Mediator;
 
-namespace Demo.Server.Tests.E2E.Endpoint;
+namespace Demo.Server.Tests.MediatorMiddlewares;
 
 /// <summary>
 /// A command implementing <see cref="ITicketCommand"/> passes through <see cref="AuditMiddleware"/>, registered only for this
 /// marker, which records the user and the command into the history of the ticket. A command rejected by its policy is not
 /// recorded.
 /// </summary>
-public class TicketCommandAuditTests(DemoTestHost host) : IClassFixture<DemoTestHost>
+public class AuditMiddlewareTests(DemoTestHost host) : IClassFixture<DemoTestHost>
 {
     [Fact]
     public async Task Dispatch_TicketCommand_RecordedInHistory()
