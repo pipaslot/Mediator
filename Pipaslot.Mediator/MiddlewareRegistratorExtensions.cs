@@ -205,8 +205,8 @@ public static class MiddlewareRegistratorExtensions
     /// action to the subscribers of <see cref="INotificationReceiver.NotificationReceived"/>.
     /// </summary>
     /// <remarks>
-    /// It may run for nested calls too: a notification of a nested call is raised once, by the root call, which collects
-    /// it. Only a notification with <see cref="Notification.StopPropagation"/> is raised by the nested call itself.
+    /// It may run for nested calls too: only the root call raises, so a notification of a nested call is raised once and
+    /// one with <see cref="Notification.StopPropagation"/> is not raised. No <c>UseWhen</c> limiting it to root calls is needed.
     /// </remarks>
     public static IMiddlewareRegistrator UseNotificationReceiver(this IMiddlewareRegistrator config)
     {

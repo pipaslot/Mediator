@@ -1,6 +1,5 @@
 ﻿using Pipaslot.Mediator.Middlewares;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -20,33 +19,37 @@ public class NotificationReceiverMiddleware : IMediatorMiddleware, INotification
     /// found in <see cref="MediatorContext.Results"/>, ordered by <see cref="Notification.Time"/>.
     /// </summary>
     /// <remarks>
-    /// A nested call (<see cref="MediatorContext.IsNested"/>) raises only its notifications with
-    /// <see cref="Notification.StopPropagation"/>. The others are added to the results of the parent call, which raises
-    /// them, so every notification is received once.
+    /// Only the root call raises: a notification of a nested call (<see cref="MediatorContext.IsNested"/>) reaches the
+    /// receiver through the results of the root call, so it is received once. A notification with
+    /// <see cref="Notification.StopPropagation"/> stays in the nested call and is never received, the same as over HTTP,
+    /// where it does not reach the response.
     /// <para>
-    /// When the rest of the pipeline throws, the notifications collected until then are raised before the exception
-    /// continues, also by a nested call, whose notifications are then never added to the parent. A warning added before a
-    /// failure reaches the user the same way in-process as over HTTP.
+    /// When the rest of the pipeline throws, the notifications the root call collected until then are raised before the
+    /// exception continues, so a warning added before a failure reaches the user in-process the same as over HTTP.
     /// </para>
     /// </remarks>
     public async Task Invoke(MediatorContext context, MiddlewareDelegate next)
     {
+        if (context.IsNested)
+        {
+            await next(context).ConfigureAwait(false);
+            return;
+        }
+
         try
         {
             await next(context).ConfigureAwait(false);
         }
-        catch
+        finally
         {
-            Raise(context.Results.OfType<Notification>());
-            throw;
+            Raise(context);
         }
-
-        Raise(context.Results.OfType<Notification>().Where(n => !context.IsNested || n.StopPropagation));
     }
 
-    private void Raise(IEnumerable<Notification> collected)
+    private void Raise(MediatorContext context)
     {
-        var notifications = collected
+        var notifications = context.Results
+            .OfType<Notification>()
             .OrderBy(m => m.Time)
             .ToArray();
         if (notifications.Length > 0)

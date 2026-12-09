@@ -9,8 +9,9 @@ namespace Pipaslot.Mediator.Tests.E2E.Notifications;
 
 /// <summary>
 /// A handler adds a warning and then throws, in-process, with <c>UseNotificationReceiver</c> registered. The receiver still
-/// raises the warning, as the HTTP client does with the warning it finds in the failed response. Differs from
-/// <see cref="NestedCallNotificationTests"/>, where every call completes.
+/// raises the warning, as the HTTP client does with the warning it finds in the failed response. A failed nested call never
+/// adds its notifications to the parent, so a warning added there is not received, as it does not reach an HTTP response
+/// either. Differs from <see cref="NestedCallNotificationTests"/>, where every call completes.
 /// </summary>
 public class NotificationBeforeExceptionTests
 {
@@ -37,14 +38,13 @@ public class NotificationBeforeExceptionTests
     }
 
     [Fact]
-    public async Task Dispatch_NestedHandlerWarnsThenThrows_WarningReceivedOnce()
+    public async Task Dispatch_NestedHandlerWarnsThenThrows_WarningNotReceived()
     {
         var (mediator, received) = CreateMediator();
 
         await mediator.Dispatch(new Parent());
 
-        var notification = Assert.Single(received);
-        Assert.Equal(WarnThenFailHandler.Warning, notification.Content);
+        Assert.Empty(received);
     }
 
     private static (IMediator Mediator, List<Notification> Received) CreateMediator()

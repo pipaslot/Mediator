@@ -15,9 +15,9 @@ public interface INotificationReceiver
     /// <c>addContextAccessor: false</c>. Not raised for an action that produced no notification.
     /// </summary>
     /// <remarks>
-    /// A notification of a nested call is raised once, with the notifications of the root call, unless it has
-    /// <see cref="Notification.StopPropagation"/>: such one is raised when the nested call finishes. Notifications added
-    /// before an action throws are raised too, before the exception continues.
+    /// Raised by the root call only. A notification of a nested call is raised once, with the notifications of the root
+    /// call, and one with <see cref="Notification.StopPropagation"/> is not raised at all, the same as over HTTP.
+    /// Notifications added before an action throws are raised too, before the exception continues.
     /// </remarks>
     event EventHandler<NotificationReceivedEventArgs>? NotificationReceived;
 }

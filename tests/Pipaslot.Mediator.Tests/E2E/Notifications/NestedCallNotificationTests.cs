@@ -8,9 +8,9 @@ namespace Pipaslot.Mediator.Tests.E2E.Notifications;
 
 /// <summary>
 /// A handler adds a notification inside a nested call, and <c>UseNotificationReceiver</c> runs for both the root and the
-/// nested call. The nested call passes the notification to the results of its parent, so the receiver raises it once, from
-/// the root call. A notification with <see cref="Notification.StopPropagation"/> never reaches the parent and is raised
-/// from the nested call. The unit tests of <see cref="NotificationReceiverMiddleware"/> cover a single call.
+/// nested call. Only the root call raises: the nested call passes the notification to the results of its parent, so it is
+/// received once, and a notification with <see cref="Notification.StopPropagation"/> never reaches the parent and is not
+/// received at all, the same as over HTTP. The unit tests of <see cref="NotificationReceiverMiddleware"/> cover a single call.
 /// </summary>
 public class NestedCallNotificationTests
 {
@@ -26,14 +26,13 @@ public class NestedCallNotificationTests
     }
 
     [Fact]
-    public async Task Dispatch_NestedCallAddsNotificationWithStopPropagation_ReceivedOnce()
+    public async Task Dispatch_NestedCallAddsNotificationWithStopPropagation_NotReceived()
     {
         var (mediator, received) = CreateMediator();
 
         await mediator.DispatchUnhandled(new ParentMessage(StopPropagation: true));
 
-        var notification = Assert.Single(received);
-        Assert.Equal(ChildMessageHandler.Content, notification.Content);
+        Assert.Empty(received);
     }
 
     private static (IMediator Mediator, List<Notification> Received) CreateMediator()
