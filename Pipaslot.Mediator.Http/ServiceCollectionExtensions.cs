@@ -1,7 +1,10 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Pipaslot.Mediator.Authorization;
 using Pipaslot.Mediator.Configuration;
 using Pipaslot.Mediator.Http.Configuration;
+using Pipaslot.Mediator.Http.Internal;
 using Pipaslot.Mediator.Http.Middlewares;
 using Pipaslot.Mediator.Http.Serialization;
 using System;
@@ -126,6 +129,9 @@ public static class ServiceCollectionExtensions
         }
 
         services.AddSingleton<IClaimPrincipalAccessor, ClaimPrincipalAccessor>();
+        // ClaimPrincipalAccessor and the direct-call detection need the current HttpContext. Without an accessor every
+        // action with an authorization policy would fail at runtime, so register a fallback unless the app has its own.
+        services.TryAddSingleton<IHttpContextAccessor, MediatorHttpContextAccessor>();
         services.AddSingleton<IMediatorUrlFormatter, ServerMediatorUrlFormatter>();
         return config;
     }

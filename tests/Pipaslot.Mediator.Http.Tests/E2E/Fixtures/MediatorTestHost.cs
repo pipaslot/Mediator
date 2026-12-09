@@ -56,8 +56,6 @@ internal sealed class MediatorTestHost : IAsyncDisposable
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
-        // Required by the server's ClaimPrincipalAccessor, as documented in the Client-Server quickstart
-        builder.Services.AddHttpContextAccessor();
         server(builder.Services.AddMediatorServer(o => serverOptions?.Invoke(o)));
         serverServices?.Invoke(builder.Services);
 
