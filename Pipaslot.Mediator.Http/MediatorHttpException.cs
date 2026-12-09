@@ -34,7 +34,8 @@ public class MediatorHttpException(string message, Exception? innerException = n
 
     internal static MediatorHttpException CreateForUnrecognizedType(string objectName)
     {
-        return new MediatorHttpException($"Can not recognize type {objectName}.");
+        return new MediatorHttpException(
+            $"Can not recognize type {objectName}. The client and the server may be running different versions of the shared contracts, e.g. a cached client after a deployment.");
     }
 
     internal static MediatorHttpException CreateForUnregisteredActionType(Type queryType)
