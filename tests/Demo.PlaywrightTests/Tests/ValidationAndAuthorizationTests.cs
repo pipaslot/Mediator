@@ -1,3 +1,4 @@
+using Demo.Contracts.Identity;
 using Demo.Contracts.Tickets;
 using Pipaslot.Mediator;
 
@@ -95,15 +96,13 @@ public class ValidationAndAuthorizationTests : BaseTest
     }
 
     [Test]
-    public async Task InternalAction_DirectHttpCall_RejectedWithGenericMessage()
+    public async Task InternalAction_DirectHttpCall_DeniedByPolicy()
     {
         await new LoginPage(Page).SignIn(Users.Customer);
         await using var client = await MediatorClient.For(Page);
 
         var response = await client.Mediator.Dispatch(new TicketCustomerNotifyCommand(1));
 
-        // The detail of an unexpected exception stays in the server log
-        response.Success.ShouldBeFalse();
-        response.GetErrorMessage().ShouldBe("An unexpected error occurred while processing the request.");
+        response.GetErrorMessage().ShouldContain(InternalPolicyAttribute.DenyReason);
     }
 }

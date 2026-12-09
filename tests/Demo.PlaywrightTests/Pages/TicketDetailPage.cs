@@ -8,6 +8,10 @@ internal class TicketDetailPage(IPage page)
 
     public ILocator CloseButton => page.GetByTestId("close");
 
+    public ILocator EscalateButton => page.GetByTestId("escalate");
+
+    public ILocator Escalated => page.GetByTestId("escalated");
+
     public ILocator CommentText => page.GetByTestId("comment-text");
 
     public ILocator AddCommentButton => page.GetByTestId("add-comment");

@@ -147,6 +147,14 @@ public class TicketStore
         }
     }
 
+    public void Escalate(int id, string author, string externalReference)
+    {
+        lock (_lock)
+        {
+            GetOpen(id).Timeline.Add(new TicketEscalatedDto(DateTime.UtcNow, author, externalReference));
+        }
+    }
+
     public void Audit(int id, string user, string action)
     {
         lock (_lock)
