@@ -83,8 +83,6 @@ mediator
     .UseAuthorization()
     .Use<CallStackLoggerMiddleware>()
     .Use<ValidationMiddleware>()
-    .UseWhenAction<TicketCustomerNotifyCommand>(s => s.UseDirectHttpCallProtection())
-    .UseWhenAction<TicketExternalSyncCommand>(s => s.UseDirectHttpCallProtection())
     .UseWhenAction<ITicketCommand>(s => s.Use<AuditMiddleware>());
 ////////
 

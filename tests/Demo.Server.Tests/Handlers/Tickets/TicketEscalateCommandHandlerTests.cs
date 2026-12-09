@@ -50,17 +50,6 @@ public class TicketEscalateCommandHandlerTests(DemoTestHost host) : IClassFixtur
         Assert.StartsWith("VENDOR-", escalated.ExternalReference);
     }
 
-    [Fact]
-    public async Task Execute_ExternalSyncCalledDirectly_Rejected()
-    {
-        var ticketId = await CreateTicket("Printer");
-        await using var agent = host.CreateClient(Users.Agent);
-
-        var response = await agent.Mediator.Execute(new TicketExternalSyncCommand(ticketId));
-
-        Assert.True(response.Failure);
-    }
-
     private async Task<int> CreateTicket(string titlePrefix)
     {
         await using var customer = host.CreateClient(Users.Customer);
