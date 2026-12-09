@@ -51,6 +51,21 @@ public class ServerMediatorOptions : BaseMediatorOptions<ServerMediatorOptions>
     /// </remarks>
     public int BadRequestHttpStatusCode { get; set; } = MediatorConstants.BadRequestHttpStatusCode;
 
+    /// <summary>
+    /// Reject every POST to <see cref="BaseMediatorOptions{TBuilder}.Endpoint"/> that does not carry the
+    /// <see cref="MediatorConstants.ClientHeaderName"/> header, with <see cref="BadRequestHttpStatusCode"/>. Disabled by default.
+    /// </summary>
+    /// <remarks>
+    /// CSRF protection for cookie-authenticated apps. The endpoint reads the action from any POST body, including
+    /// <c>text/plain</c> and <c>multipart/form-data</c>, which a malicious page can submit cross-site without a CORS preflight,
+    /// and <c>SameSite=Lax</c> cookies do not stop such a request from a sibling subdomain. A custom header cannot be added
+    /// cross-site without a preflight, so requiring it closes that gap. <c>AddMediatorClient</c> always sends the header, so
+    /// enabling this needs no client change; any other caller of the endpoint (scripts, tests, other services) has to add it.
+    /// HTTP GET requests are not checked: they come from plain links, cannot carry the header, and only actions allowed by
+    /// <see cref="HttpGetConditions"/> run over GET.
+    /// </remarks>
+    public bool RequireClientHeader { get; set; }
+
     #region HTTP GET allowlist
 
     /// <summary>
