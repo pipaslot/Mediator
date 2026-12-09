@@ -153,6 +153,8 @@ public class MediatorExceptionContextTests
         context.Received(1).SetHandled(OperationCanceledExceptionHandler.Message);
     }
 
+    // The obsolete handler stays covered until its removal
+#pragma warning disable CS0618
     [Fact]
     public async Task LegacyExceptionMessageHandler_Handle_CallsSetHandledWithExceptionMessageOnMockedContext()
     {
@@ -164,4 +166,5 @@ public class MediatorExceptionContextTests
 
         context.Received(1).SetHandled(exception.Message);
     }
+#pragma warning restore CS0618
 }
