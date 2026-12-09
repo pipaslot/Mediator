@@ -14,7 +14,7 @@ namespace Pipaslot.Mediator;
 /// <b>Do not keep it registered in production.</b> It re-opens the exact leak the safe-by-default boundary exists to close:
 /// <c>Exception.Message</c> routinely contains connection strings, file paths, SQL fragments, or entity identifiers, and in
 /// Client-Server usage that message is serialized straight to a browser. Use it only while migrating callers that depended
-/// on the old behavior, then remove it.
+/// on the old behavior, then remove it. Marked obsolete and scheduled for removal in version 11.
 /// </para>
 /// <para>
 /// Use instead: typed <see cref="IMediatorExceptionHandler{TException}"/> registrations for the specific exception types
@@ -29,6 +29,7 @@ namespace Pipaslot.Mediator;
 /// <see cref="Configuration.IMediatorConfigurator.AddExceptionHandler{THandler}"/>.
 /// </para>
 /// </remarks>
+[Obsolete("Reports Exception.Message to the client, which can leak internal details. Register typed IMediatorExceptionHandler<TException> handlers instead. Will be removed in version 11.")]
 public class LegacyExceptionMessageHandler : IMediatorExceptionHandler<Exception>
 {
     /// <inheritdoc/>
