@@ -251,6 +251,28 @@ public class MediatorMiddlewareTests
         Assert.Contains(Mediator.GenericErrorMessage, wireContent);
     }
 
+    [Fact]
+    public async Task Invoke_RequestProcessingThrowsNonTransportException_ReturnsGenericMessage()
+    {
+        const string internalDetail = "Multipart body length limit 5242880 exceeded.";
+        var mediator = Substitute.For<IMediator>();
+        IMediatorResponse? serialized = null;
+        var serializer = Substitute.For<IContractSerializer>();
+        serializer.DeserializeRequest(Arg.Any<string>(), Arg.Any<ICollection<StreamContract>>())
+            .Returns<IMediatorAction>(_ => throw new InvalidDataException(internalDetail));
+        serializer.SerializeResponse(Arg.Do<IMediatorResponse>(r => serialized = r))
+            .Returns("{}");
+        var services = CreateServiceProvider(mediator, serializer);
+        var sut = services.GetRequiredService<MediatorMiddleware>();
+        var response = new FakeResponse();
+        var context = new FakeContext(new FakePostRequest(_message), services, response);
+
+        await sut.Invoke(context);
+
+        Assert.Equal(MediatorConstants.ErrorHttpStatusCode, response.StatusCode);
+        Assert.Equal(Mediator.GenericErrorMessage, Assert.Single(serialized!.Results.Cast<Notification>()).Content);
+    }
+
     public class ThrowingMessage : IMessage;
 
     public class ThrowingMessageHandler : IMessageHandler<ThrowingMessage>
