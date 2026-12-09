@@ -204,6 +204,10 @@ public static class MiddlewareRegistratorExtensions
     /// Register <see cref="NotificationReceiverMiddleware"/>, which passes the notifications in the results of every
     /// action to the subscribers of <see cref="INotificationReceiver.NotificationReceived"/>.
     /// </summary>
+    /// <remarks>
+    /// It may run for nested calls too: only the root call raises, so a notification of a nested call is raised once and
+    /// one with <see cref="Notification.StopPropagation"/> is not raised. No <c>UseWhen</c> limiting it to root calls is needed.
+    /// </remarks>
     public static IMiddlewareRegistrator UseNotificationReceiver(this IMiddlewareRegistrator config)
     {
         return config.Use<NotificationReceiverMiddleware>();
