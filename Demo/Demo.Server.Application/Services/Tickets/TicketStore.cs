@@ -68,6 +68,20 @@ internal class TicketStore
         }
     }
 
+    /// <summary>New tickets created before the given time, which have not been escalated yet</summary>
+    public int[] ListUnescalatedNewCreatedBefore(DateTime createdBefore)
+    {
+        lock (_lock)
+        {
+            return _tickets.Values
+                .Where(t => t.Status == TicketStatus.New
+                    && t.CreatedAt < createdBefore
+                    && !t.Timeline.OfType<TicketEscalatedDto>().Any())
+                .Select(t => t.Id)
+                .ToArray();
+        }
+    }
+
     public TicketDetailDto GetDetail(int id)
     {
         lock (_lock)
