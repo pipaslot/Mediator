@@ -3,14 +3,14 @@ using System.Reflection;
 using FluentValidation;
 using Pipaslot.Mediator.Middlewares;
 
-namespace Demo.Server.MediatorMiddlewares;
+namespace Demo.Server.Application.MediatorMiddlewares;
 
 /// <summary>
 /// Validates the dispatched action and every Demo-owned object reachable from it (e.g. a command carrying an upload DTO)
 /// with the FluentValidation validator registered for its type. There is no opt-in marker: a type without a registered
 /// <see cref="IValidator{T}"/> is skipped. Validation in the browser can always be bypassed, so this is the authoritative check.
 /// </summary>
-public sealed class ValidationMiddleware(IServiceProvider services) : IMediatorMiddleware
+internal sealed class ValidationMiddleware(IServiceProvider services) : IMediatorMiddleware
 {
     public async Task Invoke(MediatorContext context, MiddlewareDelegate next)
     {

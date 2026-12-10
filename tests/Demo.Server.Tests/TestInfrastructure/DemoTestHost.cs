@@ -1,5 +1,5 @@
 using Demo.Client;
-using Demo.Server.Infrastructure.Identity;
+using Demo.Server.Identity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc.Testing;

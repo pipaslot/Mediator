@@ -1,5 +1,5 @@
 using Demo.Contracts.Tickets;
-using Demo.Server.Application.Infrastructure.Tickets;
+using Demo.Server.Application.Services.Tickets;
 using Pipaslot.Mediator;
 
 namespace Demo.Server.Application.Handlers.Tickets;

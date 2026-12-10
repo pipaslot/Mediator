@@ -1,7 +1,7 @@
 using Demo.Contracts;
 using Demo.Contracts.Tickets;
 
-namespace Demo.Server.Application.Infrastructure.Tickets;
+namespace Demo.Server.Application.Services.Tickets;
 
 /// <summary>
 /// In-memory storage shared by all users. Every method takes the lock and returns immutable snapshots only.

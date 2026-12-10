@@ -2,7 +2,7 @@ using Pipaslot.Mediator;
 using Pipaslot.Mediator.Middlewares;
 using Pipaslot.Mediator.Notifications;
 
-namespace Demo.Server.MediatorMiddlewares;
+namespace Demo.Server.Application.MediatorMiddlewares;
 
 /// <summary>
 /// Shows a generic success notification after a command (<see cref="IMessage"/>) completes, unless its handler already
@@ -12,7 +12,7 @@ namespace Demo.Server.MediatorMiddlewares;
 /// action throws through here and is translated later by the exception handlers, so this only sees completed calls.
 /// </para>
 /// </summary>
-public sealed class SuccessNotificationMiddleware : IMediatorMiddleware
+internal sealed class SuccessNotificationMiddleware : IMediatorMiddleware
 {
     public const string DefaultMessage = "Changes were saved.";
 

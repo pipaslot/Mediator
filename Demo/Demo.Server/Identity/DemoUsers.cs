@@ -2,7 +2,7 @@ using Demo.Contracts.Identity;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Security.Claims;
 
-namespace Demo.Server.Infrastructure.Identity;
+namespace Demo.Server.Identity;
 
 /// <summary>
 /// Fictional users which can be signed in without any password. Never do this outside of a demo.

@@ -1,4 +1,4 @@
-namespace Demo.Server.Application.Infrastructure.Tickets;
+namespace Demo.Server.Application.Services.Tickets;
 
 /// <summary>
 /// Sends messages to customers. It may consult the customer's settings, but it does not check permissions: it is not an

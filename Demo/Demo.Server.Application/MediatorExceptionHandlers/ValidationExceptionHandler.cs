@@ -4,14 +4,14 @@ using Pipaslot.Mediator.Http;
 using Pipaslot.Mediator.Middlewares;
 using System.Net;
 
-namespace Demo.Server.MediatorExceptionHandlers;
+namespace Demo.Server.Application.MediatorExceptionHandlers;
 
 /// <summary>
 /// Turns a failed FluentValidation check into error messages of the response with the 400 status code.
 /// Raised by <see cref="MediatorMiddlewares.ValidationMiddleware"/>, or by a handler for a rule which needs data
 /// the validator does not have.
 /// </summary>
-public class ValidationExceptionHandler : IMediatorExceptionHandler<ValidationException>
+internal class ValidationExceptionHandler : IMediatorExceptionHandler<ValidationException>
 {
     public Task Handle(ValidationException exception, IMediatorExceptionContext context)
     {

@@ -1,5 +1,5 @@
 using Demo.Contracts.Tickets;
-using Demo.Server.Application.Infrastructure.Tickets;
+using Demo.Server.Application.Services.Tickets;
 using Demo.Server.Tests.TestInfrastructure;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Notifications;

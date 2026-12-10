@@ -2,7 +2,7 @@ using Demo.Contracts.Identity;
 using Pipaslot.Mediator.Authorization;
 using System.Security.Claims;
 
-namespace Demo.Server.Application.Infrastructure.Identity;
+namespace Demo.Server.Application.Services.Identity;
 
 /// <summary>
 /// The signed in user as seen by the handlers, no matter whether they were called over HTTP or in-process

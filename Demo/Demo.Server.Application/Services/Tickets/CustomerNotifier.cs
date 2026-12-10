@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace Demo.Server.Application.Infrastructure.Tickets;
+namespace Demo.Server.Application.Services.Tickets;
 
 /// <summary>
 /// Fake sender of messages to customers, a real one would send an e-mail

@@ -1,4 +1,4 @@
-using Demo.Server.Application.Infrastructure.Tickets;
+using Demo.Server.Application.Services.Tickets;
 using Pipaslot.Mediator;
 using Microsoft.Extensions.Logging;
 using Pipaslot.Mediator.Http;

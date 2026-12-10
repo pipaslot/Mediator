@@ -1,4 +1,4 @@
-namespace Demo.Server.Application.Infrastructure.Tickets;
+namespace Demo.Server.Application.Services.Tickets;
 
 /// <summary>
 /// Fake client of the helpdesk of a vendor, a real one would call its HTTP API. It fails for every ticket whose title

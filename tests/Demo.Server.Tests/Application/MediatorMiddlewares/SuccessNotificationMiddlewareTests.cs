@@ -1,10 +1,10 @@
 using Demo.Contracts.Tickets;
-using Demo.Server.MediatorMiddlewares;
+using Demo.Server.Application.MediatorMiddlewares;
 using Demo.Server.Tests.TestInfrastructure;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Notifications;
 
-namespace Demo.Server.Tests.MediatorMiddlewares;
+namespace Demo.Server.Tests.Application.MediatorMiddlewares;
 
 /// <summary>
 /// A successful call over HTTP returns the notifications for the user beside its result. A command gets exactly one success

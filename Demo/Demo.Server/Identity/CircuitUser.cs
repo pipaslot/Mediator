@@ -1,6 +1,6 @@
 using System.Security.Claims;
 
-namespace Demo.Server.Infrastructure.Identity;
+namespace Demo.Server.Identity;
 
 /// <summary>
 /// User of the current SignalR circuit. Stays empty in the scope of an ordinary HTTP request.

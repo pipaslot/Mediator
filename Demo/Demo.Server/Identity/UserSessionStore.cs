@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Claims;
 
-namespace Demo.Server.Infrastructure.Identity;
+namespace Demo.Server.Identity;
 
 /// <summary>
 /// Sign-in sessions known to the server. A cookie alone can not be revoked, so it carries the id of its session and is

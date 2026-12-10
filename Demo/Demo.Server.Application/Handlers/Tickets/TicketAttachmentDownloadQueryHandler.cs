@@ -1,7 +1,7 @@
 using Demo.Contracts;
 using Demo.Contracts.Tickets;
-using Demo.Server.Application.Infrastructure.Identity;
-using Demo.Server.Application.Infrastructure.Tickets;
+using Demo.Server.Application.Services.Identity;
+using Demo.Server.Application.Services.Tickets;
 using FluentValidation;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Authorization;

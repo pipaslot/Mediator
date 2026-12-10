@@ -1,4 +1,4 @@
-namespace Demo.Server.Application.Infrastructure.Tickets;
+namespace Demo.Server.Application.Services.Tickets;
 
 /// <summary>
 /// Helpdesk of the vendor, an external system. An interface, so that a test can replace the external call.

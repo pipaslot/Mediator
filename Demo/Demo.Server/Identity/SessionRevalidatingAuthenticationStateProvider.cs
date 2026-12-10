@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
 
-namespace Demo.Server.Infrastructure.Identity;
+namespace Demo.Server.Identity;
 
 /// <summary>
 /// A circuit keeps the identity it was opened with, even after the user signed out in another tab. This provider checks
