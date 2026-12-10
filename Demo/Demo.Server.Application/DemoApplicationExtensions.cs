@@ -46,8 +46,8 @@ public static class DemoApplicationExtensions
     }
 
     /// <summary>
-    /// Registers the services called by the handlers and the middlewares: validators, data access, the current user and
-    /// the external systems
+    /// Registers the services called by the handlers and the middlewares (validators, data access, the current user, the
+    /// external systems) and the background services of the application
     /// </summary>
     public static IServiceCollection AddDemoApplicationServices(this IServiceCollection services)
     {
@@ -56,6 +56,8 @@ public static class DemoApplicationExtensions
         services.AddSingleton<TicketStore>();
         services.AddSingleton<IVendorHelpdeskClient, VendorHelpdeskClient>();
         services.AddSingleton<ICustomerNotifier, CustomerNotifier>();
+        services.AddScoped<TicketEscalationService>();
+        services.AddHostedService<TicketSlaWatcher>();
         services.AddScoped<CurrentUser>();
         return services;
     }
