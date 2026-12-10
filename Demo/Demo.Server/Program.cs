@@ -2,9 +2,9 @@ using Demo.Client;
 using Demo.Contracts;
 using Demo.Contracts.Tickets;
 using Demo.Server;
+using Demo.Server.Application;
 using Demo.Server.Components;
 using Demo.Server.Infrastructure.Identity;
-using Demo.Server.Infrastructure.Tickets;
 using Demo.Server.MediatorExceptionHandlers;
 using Demo.Server.MediatorMiddlewares;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -64,10 +64,10 @@ var mediator = services.AddMediatorServer(o =>
         o.RequireClientHeader = true;
     })
     .AddActionsFromAssemblyOf<IHttpGetAllowed>()
-    .AddHandlersFromAssemblyOf<Program>()
+    // Handlers and the services they call are internal to the application layer, components reach them through IMediator only
+    .AddDemoApplication()
     .AddExceptionHandler<OperationCanceledExceptionHandler>()
     .AddExceptionHandler<AuthorizationExceptionHandler>()
-    .AddExceptionHandler<TicketConflictExceptionHandler>()
     // Other exceptions reach the client as a generic message, their detail goes to the log only.
     // Do not register LegacyExceptionMessageHandler: it would send internal exception messages to the client.
     .AddExceptionHandler<ValidationExceptionHandler>();
@@ -83,15 +83,12 @@ mediator
     .UseAuthorization()
     .Use<CallStackLoggerMiddleware>()
     .Use<ValidationMiddleware>()
-    .UseWhenAction<ITicketCommand>(s => s.Use<AuditMiddleware>());
+    .UseTicketAudit();
 ////////
 
 // Validators live in Contracts, the forms of the client validate the same rules
 services.AddContractValidators();
-services.AddSingleton<TicketStore>();
-services.AddSingleton<IVendorHelpdeskClient, VendorHelpdeskClient>();
-services.AddSingleton<ICustomerNotifier, CustomerNotifier>();
-services.AddScoped<CurrentUser>();
+services.AddDemoApplicationServices();
 
 // Must follow AddMediatorServer, which registers an accessor reading HttpContext only
 services.AddScoped<CircuitUser>();

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <LangVersion>latest</LangVersion>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Demo.Contracts\Demo.Contracts.csproj" />
+        <ProjectReference Include="..\..\Pipaslot.Mediator.Analyzers\Pipaslot.Mediator.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Tests of the handlers may replace the services by fakes and assert on their internal constants -->
+        <InternalsVisibleTo Include="Demo.Server.Tests" />
+    </ItemGroup>
+
+</Project>
