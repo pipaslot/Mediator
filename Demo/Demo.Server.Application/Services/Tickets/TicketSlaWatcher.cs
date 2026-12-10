@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -7,7 +8,11 @@ namespace Demo.Server.Application.Services.Tickets;
 /// Escalates a ticket nobody took within <see cref="Sla"/>. Runs in the background without a user, so it calls
 /// <see cref="TicketEscalationService"/> directly instead of dispatching an action: there is no user to authorize.
 /// </summary>
-internal class TicketSlaWatcher(TicketStore store, TicketEscalationService escalation, ILogger<TicketSlaWatcher> logger) : BackgroundService
+/// <remarks>
+/// A hosted service is a singleton and lives as long as the application. It therefore holds no services itself and creates
+/// a scope for every run, as a scoped service (a DbContext in a real application) must not outlive one unit of work.
+/// </remarks>
+internal class TicketSlaWatcher(IServiceScopeFactory scopeFactory, ILogger<TicketSlaWatcher> logger) : BackgroundService
 {
     /// <summary>How long a ticket may stay new before it is escalated</summary>
     public static readonly TimeSpan Sla = TimeSpan.FromMinutes(30);
@@ -32,6 +37,9 @@ internal class TicketSlaWatcher(TicketStore store, TicketEscalationService escal
     /// </summary>
     public async Task EscalateOverdue(DateTime now, CancellationToken cancellationToken)
     {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<TicketStore>();
+        var escalation = scope.ServiceProvider.GetRequiredService<TicketEscalationService>();
         foreach (var ticketId in store.ListUnescalatedNewCreatedBefore(now - Sla))
         {
             try
