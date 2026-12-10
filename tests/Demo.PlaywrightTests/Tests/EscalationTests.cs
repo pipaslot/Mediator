@@ -3,8 +3,8 @@ using System.Collections.Concurrent;
 namespace Demo.PlaywrightTests.Tests;
 
 /// <summary>
-/// An agent escalates a ticket, the handler warns the user and then calls the vendor's helpdesk through a nested internal
-/// action. For a ticket with "outage" in its title the vendor fails with an exception: the user sees the warning next to a
+/// An agent escalates a ticket, the handler warns the user and then calls the vendor's helpdesk through a service.
+/// For a ticket with "outage" in its title the vendor fails with an exception: the user sees the warning next to a
 /// generic error, and the internal text of the exception never reaches the browser, neither in the page nor in a response.
 /// </summary>
 public class EscalationTests : BaseTest

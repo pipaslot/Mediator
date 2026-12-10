@@ -1,4 +1,3 @@
-using Demo.Contracts.Identity;
 using Demo.Contracts.Tickets;
 using Pipaslot.Mediator;
 
@@ -93,16 +92,5 @@ public class ValidationAndAuthorizationTests : BaseTest
         await Expect(Page.Error()).ToContainTextAsync("Role 'Agent' is required.");
         await Expect(Page.GetByTestId("ticket-table")).ToHaveCountAsync(0);
         await Expect(Page.Locator("a.nav-link[href='queue']")).ToHaveCountAsync(0);
-    }
-
-    [Test]
-    public async Task InternalAction_DirectHttpCall_DeniedByPolicy()
-    {
-        await new LoginPage(Page).SignIn(Users.Customer);
-        await using var client = await MediatorClient.For(Page);
-
-        var response = await client.Mediator.Dispatch(new TicketCustomerNotifyCommand(1));
-
-        response.GetErrorMessage().ShouldContain(InternalPolicyAttribute.DenyReason);
     }
 }

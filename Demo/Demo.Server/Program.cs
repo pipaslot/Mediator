@@ -90,6 +90,7 @@ mediator
 services.AddContractValidators();
 services.AddSingleton<TicketStore>();
 services.AddSingleton<VendorHelpdeskClient>();
+services.AddSingleton<CustomerNotifier>();
 services.AddScoped<CurrentUser>();
 
 // Must follow AddMediatorServer, which registers an accessor reading HttpContext only

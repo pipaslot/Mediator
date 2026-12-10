@@ -1,7 +1,7 @@
 namespace Demo.PlaywrightTests.Tests;
 
 /// <summary>
-/// One ticket handled by two users: upload, assignment, success notifications (generic and raised by a nested call) and authorization
+/// One ticket handled by two users: upload, assignment, success notifications (generic and the handler's own) and authorization
 /// depending on the state of the ticket
 /// </summary>
 public class TicketLifecycleTests : BaseTest
@@ -26,7 +26,7 @@ public class TicketLifecycleTests : BaseTest
         await agentDetail.AddComment("Restart the printer, please.");
         await agentDetail.CloseButton.ClickAsync();
 
-        // The notification comes from a nested call of the close command and has to be shown exactly once
+        // The handler's own notification replaces the generic one, so it has to be shown exactly once
         await Expect(agentPage.Toast($"was closed, {Users.Customer} has been notified")).ToHaveCountAsync(1);
         await Expect(agentDetail.Status).ToHaveTextAsync("Closed");
 

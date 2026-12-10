@@ -7,7 +7,7 @@ using Pipaslot.Mediator.Notifications;
 
 namespace Demo.Server.Handlers.Tickets;
 
-public class TicketEscalateCommandHandler(TicketStore store, CurrentUser user, IMediator mediator, INotificationProvider notifications)
+public class TicketEscalateCommandHandler(TicketStore store, CurrentUser user, VendorHelpdeskClient vendor, INotificationProvider notifications)
     : IMessageHandler<TicketEscalateCommand>, IHandlerAuthorization<TicketEscalateCommand>
 {
     public IPolicy Authorize(TicketEscalateCommand action) => TicketPolicies.Access(store, user, action.TicketId, ticket =>
@@ -21,8 +21,9 @@ public class TicketEscalateCommandHandler(TicketStore store, CurrentUser user, I
         // Added before the call that may fail, so the user sees it next to the error too
         notifications.AddWarning($"Escalation of ticket #{action.TicketId} was requested.");
 
-        // A nested call. Its exception fails this command too, and the user gets the generic error message.
-        var reference = await mediator.ExecuteUnhandled(new TicketExternalSyncCommand(action.TicketId), cancellationToken);
+        // A service, not a nested mediator call. Its exception fails this command, and the user gets the generic error message.
+        var ticket = store.Find(action.TicketId) ?? throw new TicketConflictException($"Ticket #{action.TicketId} does not exist.");
+        var reference = await vendor.CreateIncident(ticket.Id, ticket.Title, cancellationToken);
 
         store.Escalate(action.TicketId, user.Name, reference);
         notifications.AddSuccess($"Ticket #{action.TicketId} was escalated as {reference}.");
