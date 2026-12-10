@@ -89,7 +89,8 @@ mediator
 // Validators live in Contracts, the forms of the client validate the same rules
 services.AddContractValidators();
 services.AddSingleton<TicketStore>();
-services.AddSingleton<VendorHelpdeskClient>();
+services.AddSingleton<IVendorHelpdeskClient, VendorHelpdeskClient>();
+services.AddSingleton<ICustomerNotifier, CustomerNotifier>();
 services.AddScoped<CurrentUser>();
 
 // Must follow AddMediatorServer, which registers an accessor reading HttpContext only

@@ -3,10 +3,11 @@ using Demo.Server.Infrastructure.Identity;
 using Demo.Server.Infrastructure.Tickets;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Authorization;
+using Pipaslot.Mediator.Notifications;
 
 namespace Demo.Server.Handlers.Tickets;
 
-public class TicketCloseCommandHandler(TicketStore store, CurrentUser user, IMediator mediator)
+public class TicketCloseCommandHandler(TicketStore store, CurrentUser user, ICustomerNotifier customerNotifier, INotificationProvider notifications)
     : IMessageHandler<TicketCloseCommand>, IHandlerAuthorization<TicketCloseCommand>
 {
     public IPolicy Authorize(TicketCloseCommand action) => TicketPolicies.Access(store, user, action.TicketId, ticket =>
@@ -19,7 +20,9 @@ public class TicketCloseCommandHandler(TicketStore store, CurrentUser user, IMed
     {
         store.Close(action.TicketId, user.Name);
 
-        // A nested call. Its notifications are propagated into the response of this action.
-        await mediator.DispatchUnhandled(new TicketCustomerNotifyCommand(action.TicketId), cancellationToken);
+        // A service, not a nested mediator call: it needs no authorization of its own and a background service can call it too
+        var owner = store.Find(action.TicketId)!.Owner;
+        await customerNotifier.TicketClosed(action.TicketId, owner, cancellationToken);
+        notifications.AddSuccess($"Ticket #{action.TicketId} was closed, {owner} has been notified.");
     }
 }

@@ -7,8 +7,8 @@ using Pipaslot.Mediator.Notifications;
 namespace Demo.Server.Tests.Handlers.Tickets;
 
 /// <summary>
-/// An agent escalates a ticket over HTTP. The handler adds a warning and calls the vendor through the internal nested
-/// <see cref="TicketExternalSyncCommand"/>, which fails for a title containing <see cref="VendorHelpdeskClient.FailingTitle"/>.
+/// An agent escalates a ticket over HTTP. The handler adds a warning and calls the vendor through
+/// <see cref="VendorHelpdeskClient"/>, which fails for a title containing <see cref="VendorHelpdeskClient.FailingTitle"/>.
 /// The response then carries the warning and the generic error, never the text of the vendor's exception. The same scenario
 /// through the UI in every render mode is covered by the Playwright tests.
 /// </summary>
@@ -48,17 +48,6 @@ public class TicketEscalateCommandHandlerTests(DemoTestHost host) : IClassFixtur
         var detail = await agent.Mediator.ExecuteUnhandled(new TicketDetailQuery(ticketId));
         var escalated = Assert.Single(detail.Timeline.OfType<TicketEscalatedDto>());
         Assert.StartsWith("VENDOR-", escalated.ExternalReference);
-    }
-
-    [Fact]
-    public async Task Execute_ExternalSyncCalledDirectly_Rejected()
-    {
-        var ticketId = await CreateTicket("Printer");
-        await using var agent = host.CreateClient(Users.Agent);
-
-        var response = await agent.Mediator.Execute(new TicketExternalSyncCommand(ticketId));
-
-        Assert.True(response.Failure);
     }
 
     private async Task<int> CreateTicket(string titlePrefix)
