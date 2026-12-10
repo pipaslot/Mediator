@@ -2,11 +2,9 @@ using Demo.Client;
 using Demo.Contracts;
 using Demo.Contracts.Tickets;
 using Demo.Server;
+using Demo.Server.Application;
 using Demo.Server.Components;
-using Demo.Server.Infrastructure.Identity;
-using Demo.Server.Infrastructure.Tickets;
-using Demo.Server.MediatorExceptionHandlers;
-using Demo.Server.MediatorMiddlewares;
+using Demo.Server.Identity;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server.Circuits;
@@ -63,35 +61,18 @@ var mediator = services.AddMediatorServer(o =>
         // CSRF protection: a cross-site form or text/plain POST cannot add the header sent by the mediator client
         o.RequireClientHeader = true;
     })
-    .AddActionsFromAssemblyOf<IHttpGetAllowed>()
-    .AddHandlersFromAssemblyOf<Program>()
-    .AddExceptionHandler<OperationCanceledExceptionHandler>()
-    .AddExceptionHandler<AuthorizationExceptionHandler>()
-    .AddExceptionHandler<TicketConflictExceptionHandler>()
-    // Other exceptions reach the client as a generic message, their detail goes to the log only.
-    // Do not register LegacyExceptionMessageHandler: it would send internal exception messages to the client.
-    .AddExceptionHandler<ValidationExceptionHandler>();
+    .AddActionsFromAssemblyOf<IHttpGetAllowed>();
 // Log all unhandled exceptions via ILogger.
 mediator.UseExceptionLogging();
 mediator
     // UI components call the mediator in-process during prerendering and in the InteractiveServer mode
     // Authorization results are cached only in a circuit, an HTTP request (incl. prerendering) has a short-lived scope
     .AddDemoUiMediatorFeatures(isLongLivedScope: services => services.GetRequiredService<CircuitUser>().Principal is not null)
-    // Inside the notification receiver registered above, so that the notification it adds is published
-    .Use<SuccessNotificationMiddleware>()
-    // Authorize every call, not only the HTTP ones: in-process calls from UI components carry user input too
-    .UseAuthorization()
-    .Use<CallStackLoggerMiddleware>()
-    .Use<ValidationMiddleware>()
-    .UseWhenAction<ITicketCommand>(s => s.Use<AuditMiddleware>());
+    // Everything behind IMediator: the pipeline of the application, its handlers and services, all internal.
+    // Inside the notification receiver registered above, so that the success notification it adds is published.
+    .AddDemoApplication();
+services.AddDemoApplicationServices();
 ////////
-
-// Validators live in Contracts, the forms of the client validate the same rules
-services.AddContractValidators();
-services.AddSingleton<TicketStore>();
-services.AddSingleton<IVendorHelpdeskClient, VendorHelpdeskClient>();
-services.AddSingleton<ICustomerNotifier, CustomerNotifier>();
-services.AddScoped<CurrentUser>();
 
 // Must follow AddMediatorServer, which registers an accessor reading HttpContext only
 services.AddScoped<CircuitUser>();

@@ -6,7 +6,8 @@ A small helpdesk built as a Blazor Web App. Customers create tickets with attach
 |---|---|
 | `Demo.Contracts` | actions (commands and queries) and the DTOs they carry |
 | `Demo.Client` | pages, components and UI mediator middlewares, `AddMediatorClient` |
-| `Demo.Server` | host, handlers, infrastructure (in-memory data, identity), server mediator middlewares, `AddMediatorServer` |
+| `Demo.Server.Application` | everything behind `IMediator`: the mediator pipeline, handlers and the services they call. No ASP.NET Core or Blazor, all `internal`, public are only its registrations |
+| `Demo.Server` | the web host: `Program.cs`, HTTP pipeline, cookies and the identity of a circuit, server-only components. No business logic, reaches the application through `IMediator` |
 
 ## Run it
 
@@ -43,13 +44,13 @@ File downloads and the CSV export are plain links, so they are HTTP GET requests
 
 ### Components running on the server (`Server`, `Auto`, prerendering)
 
-- **There is no current `HttpContext` inside a circuit.** The accessor registered by `AddMediatorServer` reads the user from it, so the demo replaces `IClaimPrincipalAccessor` by [CircuitClaimPrincipalAccessor](Demo.Server/Infrastructure/Identity/CircuitClaimPrincipalAccessor.cs).
-- **The user of a circuit does not change with the cookie.** Signing in and out are static pages which reload the application, but other tabs keep their circuits. Signing out therefore revokes the session on the server ([UserSessionStore](Demo.Server/Infrastructure/Identity/UserSessionStore.cs)). The cookie of a revoked session is rejected, and [SessionRevalidatingAuthenticationStateProvider](Demo.Server/Infrastructure/Identity/SessionRevalidatingAuthenticationStateProvider.cs) drops the identity of a running circuit within 10 seconds.
+- **There is no current `HttpContext` inside a circuit.** The accessor registered by `AddMediatorServer` reads the user from it, so the demo replaces `IClaimPrincipalAccessor` by [CircuitClaimPrincipalAccessor](Demo.Server/Identity/CircuitClaimPrincipalAccessor.cs).
+- **The user of a circuit does not change with the cookie.** Signing in and out are static pages which reload the application, but other tabs keep their circuits. Signing out therefore revokes the session on the server ([UserSessionStore](Demo.Server/Identity/UserSessionStore.cs)). The cookie of a revoked session is rejected, and [SessionRevalidatingAuthenticationStateProvider](Demo.Server/Identity/SessionRevalidatingAuthenticationStateProvider.cs) drops the identity of a running circuit within 10 seconds.
 - **Navigation cancels root calls only.** A nested request runs inside a command, which must not be stopped halfway by leaving the page. On the server, nested calls share the circuit with the page, so the [navigation middleware](Demo.Client/DemoMediatorExtensions.cs) skips them.
-- **There is no HTTP boundary between the UI and the handlers.** `UseAuthorization()` therefore runs for every call. `UseDirectHttpCallProtection()` would guard the HTTP endpoint only, a component on the server could still call such an action. The demo therefore has no internal actions: every action is called by the user and authorized as such. Logic which runs without a user (sending e-mails, calling the vendor) is a service called by the handlers, e.g. [ICustomerNotifier](Demo.Server/Infrastructure/Tickets/ICustomerNotifier.cs). A service is not an action, so it can not be called over HTTP, and components talk to the server through `IMediator` only.
+- **There is no HTTP boundary between the UI and the handlers.** `UseAuthorization()` therefore runs for every call. `UseDirectHttpCallProtection()` would guard the HTTP endpoint only, a component on the server could still call such an action. The demo therefore has no internal actions: every action is called by the user and authorized as such. Logic which runs without a user (sending e-mails, calling the vendor) is a service called by the handlers, e.g. [ICustomerNotifier](Demo.Server.Application/Services/Tickets/ICustomerNotifier.cs). A service is not an action, so it can not be called over HTTP. It checks no permissions either, so a component must not call it directly: handlers and services are `internal` in `Demo.Server.Application`, and a component of the host injecting one does not compile.
 - **Scoped services live as long as the circuit** and are shared by all its mediator calls.
 - **UI middlewares must keep their state per scope**, a singleton is shared by all users. This is why the demo registers `Use<ActionEventsMiddleware>()` and not `UseActionEvents()`.
-- **Errors are not shown as notifications.** A call refused by authorization or validation raises a notification toast only over HTTP. Pages show errors from the response, which works in every mode. Forms ([MediatorForm](Demo.Client/Components/MediatorForm.razor)) do it for you. Success is the other way round: [SuccessNotificationMiddleware](Demo.Server/MediatorMiddlewares/SuccessNotificationMiddleware.cs) adds a generic notification to every root command which did not report its own, and the receiver shows it in every mode.
+- **Errors are not shown as notifications.** A call refused by authorization or validation raises a notification toast only over HTTP. Pages show errors from the response, which works in every mode. Forms ([MediatorForm](Demo.Client/Components/MediatorForm.razor)) do it for you. Success is the other way round: [SuccessNotificationMiddleware](Demo.Server.Application/MediatorMiddlewares/SuccessNotificationMiddleware.cs) adds a generic notification to every root command which did not report its own, and the receiver shows it in every mode.
 - **An unhandled call throws the original exception.** In-process, `DispatchUnhandled`/`ExecuteUnhandled` rethrow the exception of the handler with its internal text, over HTTP the client throws one with the generic message. A page catching it must never show its message. Escalating a ticket ([TicketDetailPage](Demo.Client/Modules/Tickets/Pages/TicketDetailPage.razor)) shows the pattern: the vendor's helpdesk fails for a ticket with "outage" in its title, the page logs the exception and shows its own text, and the warning the handler added before the failure is shown in every mode.
 
 ### Components running in the browser (`WebAssembly`, `Auto`)
@@ -67,18 +68,18 @@ File downloads and the CSV export are plain links, so they are HTTP GET requests
 
 ## Structure and naming
 
-The demo is meant as a template for applications built on the mediator. The layers are folders here. A larger application turns the same folders into projects without renaming anything (`Contracts`, `Handlers`, `Data`, `Infrastructure`, `Web`).
+The demo is meant as a template for applications built on the mediator. Most layers are folders here, a larger application turns them into projects without renaming anything. The application layer is a project already, because the boundary it draws has to be checked by the compiler: everything behind `IMediator` is `internal`.
 
 ### Layers
 
 | Layer | Where | Content | May depend on |
 |---|---|---|---|
 | Contracts | `Demo.Contracts` | commands, queries, DTOs, enums, role names. Shipped to the browser, so nothing secret and no server logic | the mediator only |
-| Handlers | `Demo.Server/Handlers/<Module>/` | one handler per action, plus module helpers used only by handlers (e.g. `TicketPolicies`) | Contracts, Infrastructure |
-| Infrastructure | `Demo.Server/Infrastructure/<Module>/` | data access (`TicketStore` in place of a database), the current user and identity plumbing, shared exceptions. Knows nothing about actions or handlers | Contracts (DTOs only) |
-| Mediator pipeline | `Demo.Server/MediatorMiddlewares/`, `Demo.Server/MediatorExceptionHandlers/` | cross-cutting behavior of every call: validation, audit, error translation | everything above |
+| Handlers | `Demo.Server.Application/Handlers/<Module>/` | one `internal` handler per action, plus module helpers used only by handlers (e.g. `TicketPolicies`). A thin adapter: authorizes the user, then calls services | Contracts, Services |
+| Services | `Demo.Server.Application/Services/<Module>/` | `internal` services: data access (`TicketStore` in place of a database), the current user, external systems (`ICustomerNotifier`, `IVendorHelpdeskClient`), shared exceptions. Checks no permissions and knows nothing about actions or handlers | Contracts (DTOs only) |
+| Mediator pipeline | `Demo.Server.Application/MediatorMiddlewares/`, `Demo.Server.Application/MediatorExceptionHandlers/` | cross-cutting behavior of every call: authorization, validation, audit, error translation | everything above |
 | UI | `Demo.Client/Modules/<Module>/{Pages,Components}/`; shared `Layout/`, `Components/`, `MediatorMiddlewares/` | pages and components; they talk to the server only through `IMediator` and Contracts | Contracts |
-| Host | `Demo.Server/Program.cs` | registrations and the HTTP pipeline | everything |
+| Host | `Demo.Server` (`Program.cs`, `Identity/`, `Components/`) | registrations, the HTTP pipeline, who the user is (cookie, circuit) and the transport settings of `AddMediatorServer`. Its own pages (`Components/Pages/`: sign in, sign out, error) are static integration pages, not modules. Reaches the application layer through its registrations (`DemoApplicationExtensions`) and `IMediator` only | everything public |
 
 The module names (`Tickets`, `Identity`) are repeated in every layer, so all code of one module is found by the same folder name. Namespaces always match folders.
 
@@ -102,8 +103,8 @@ One type per file, and the file is named after the type. An action and its handl
 
 1. `Demo.Contracts/<Module>/<Name>Command.cs` or `<Name>Query.cs`. Declare an authorization attribute, or leave it to the handler when the decision depends on data.
 2. If the action carries or returns more than a primitive, add a `<Name>Dto.cs` next to it. Data of a form is a mutable DTO carried by the command, with a `[Display]` name on every field and a `<Name>DtoValidator.cs`. Its rules need no custom messages, the display name is used in them. The form validates it in the browser and `ValidationMiddleware` again on the server, both find the validator by the type.
-3. `Demo.Server/Handlers/<Module>/<Name>Handler.cs`. Data access goes through Infrastructure. Handlers do not call each other, neither directly nor through `IMediator`. Logic shared by several handlers or by a background service goes to a service, which checks no permissions: the handler authorizes the user, the service does the work.
-4. Call it from a page with `Mediator.Dispatch` / `Mediator.Execute`, a form through `<MediatorForm Send="..." OnSuccess="...">`. Handlers, actions and validators are registered by assembly scan in `Program.cs`, so no registration is needed.
+3. `Demo.Server.Application/Handlers/<Module>/<Name>Handler.cs`, `internal`. Data access goes through Services. Handlers do not call each other, neither directly nor through `IMediator`. Logic shared by several handlers or by a background service goes to a service, which checks no permissions: the handler authorizes the user, the service does the work.
+4. Call it from a page with `Mediator.Dispatch` / `Mediator.Execute`, a form through `<MediatorForm Send="..." OnSuccess="...">`. Handlers, actions and validators are registered by assembly scan (`AddDemoApplication()`, `AddActionsFromAssemblyOf`, `AddContractValidators()`), so no registration is needed. A new service is registered in `AddDemoApplicationServices()`.
 
 ## End-to-end tests
 

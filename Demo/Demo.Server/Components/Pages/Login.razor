@@ -1,0 +1,44 @@
+@page "/Account/Login"
+@attribute [ExcludeFromInteractiveRouting]
+@using Demo.Server.Identity
+@using Microsoft.AspNetCore.Authentication
+@inject NavigationManager Navigation
+@inject UserSessionStore Sessions
+
+<PageTitle>Sign in</PageTitle>
+
+<h3>Sign in</h3>
+<p>Pick a fictional user. There are no passwords.</p>
+
+<form method="post" @formname="login" @onsubmit="SignIn">
+    <AntiforgeryToken/>
+    @foreach (var (name, role) in DemoUsers.RolesByName)
+    {
+        <button type="submit" class="btn btn-outline-primary me-2" name="Username" value="@name">
+            @name (@role)
+        </button>
+    }
+</form>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm]
+    private string? Username { get; set; }
+
+    private async Task SignIn()
+    {
+        if (Username is null || !DemoUsers.RolesByName.ContainsKey(Username))
+        {
+            return;
+        }
+
+        // Signing in over an existing session ends it, so the circuits of the previous user do not keep running
+        Sessions.Revoke(HttpContext.User);
+        await HttpContext.SignInAsync(DemoUsers.CreatePrincipal(Username, Sessions.Start(Username)));
+        // A full page load, so that a new circuit or WebAssembly runtime starts with the new identity
+        Navigation.NavigateTo("/", forceLoad: true);
+    }
+
+}
