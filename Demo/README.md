@@ -79,7 +79,7 @@ The demo is meant as a template for applications built on the mediator. Most lay
 | Services | `Demo.Server.Application/Services/<Module>/` | `internal` services: data access (`TicketStore` in place of a database), the current user, external systems (`ICustomerNotifier`, `IVendorHelpdeskClient`), shared exceptions. Checks no permissions and knows nothing about actions or handlers | Contracts (DTOs only) |
 | Mediator pipeline | `Demo.Server.Application/MediatorMiddlewares/`, `Demo.Server.Application/MediatorExceptionHandlers/` | cross-cutting behavior of every call: authorization, validation, audit, error translation | everything above |
 | UI | `Demo.Client/Modules/<Module>/{Pages,Components}/`; shared `Layout/`, `Components/`, `MediatorMiddlewares/` | pages and components; they talk to the server only through `IMediator` and Contracts | Contracts |
-| Host | `Demo.Server` (`Program.cs`, `Identity/`, `Components/`) | registrations, the HTTP pipeline, who the user is (cookie, circuit) and the transport settings of `AddMediatorServer`. Reaches the application layer through its registrations (`DemoApplicationExtensions`) and `IMediator` only | everything public |
+| Host | `Demo.Server` (`Program.cs`, `Identity/`, `Components/`) | registrations, the HTTP pipeline, who the user is (cookie, circuit) and the transport settings of `AddMediatorServer`. Its own pages (`Components/Pages/`: sign in, sign out, error) are static integration pages, not modules. Reaches the application layer through its registrations (`DemoApplicationExtensions`) and `IMediator` only | everything public |
 
 The module names (`Tickets`, `Identity`) are repeated in every layer, so all code of one module is found by the same folder name. Namespaces always match folders.
 
