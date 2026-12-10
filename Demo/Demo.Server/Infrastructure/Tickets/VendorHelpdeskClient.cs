@@ -5,7 +5,7 @@ namespace Demo.Server.Infrastructure.Tickets;
 /// contains <see cref="FailingTitle"/>, to show an unexpected failure of an external system. The message of the exception
 /// is written for the log, not for the user.
 /// </summary>
-public class VendorHelpdeskClient
+public class VendorHelpdeskClient : IVendorHelpdeskClient
 {
     public const string FailingTitle = "outage";
 

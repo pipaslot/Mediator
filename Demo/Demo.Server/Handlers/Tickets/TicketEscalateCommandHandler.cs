@@ -7,7 +7,7 @@ using Pipaslot.Mediator.Notifications;
 
 namespace Demo.Server.Handlers.Tickets;
 
-public class TicketEscalateCommandHandler(TicketStore store, CurrentUser user, VendorHelpdeskClient vendor, INotificationProvider notifications)
+public class TicketEscalateCommandHandler(TicketStore store, CurrentUser user, IVendorHelpdeskClient vendor, INotificationProvider notifications)
     : IMessageHandler<TicketEscalateCommand>, IHandlerAuthorization<TicketEscalateCommand>
 {
     public IPolicy Authorize(TicketEscalateCommand action) => TicketPolicies.Access(store, user, action.TicketId, ticket =>
