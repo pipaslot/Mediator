@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-using Pipaslot.Mediator.Middlewares;
+﻿using Pipaslot.Mediator.Middlewares;
 using Pipaslot.Mediator.Notifications;
 using System;
 using System.Collections.Generic;
@@ -38,8 +37,7 @@ internal class MediatorContextAccessor(IServiceProvider serviceProvider) : IMedi
         if (Context is null)
         {
             // Notification provider is called independently of the mediator
-            var messageReceiver = serviceProvider.GetService<NotificationReceiverMiddleware>();
-            messageReceiver?.SendNotifications(notification); //TODO: log warning as the notification can be lost when the service is not available
+            NotificationReceiverDelivery.Send(serviceProvider, notification);
         }
         else
         {
