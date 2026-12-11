@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Pipaslot.Mediator.Middlewares;
+using Pipaslot.Mediator.Notifications;
 using Pipaslot.Mediator.Tests.ValidActions;
 using System;
 using System.Linq;
@@ -21,8 +22,8 @@ public class RecordedExceptionTranslationTests
     public async Task Execute_RecordedExceptionWithRegisteredHandler_ResultsContainTranslatedMessage()
     {
         var sut = Factory.CreateMediator(c => c
-            .Use<RecordMiddleware>()
-            .AddExceptionHandler<RecordedExceptionHandler>());
+            .AddExceptionHandler<RecordedExceptionHandler>()
+            .Use<RecordMiddleware>());
 
         var result = await sut.Execute(new SingleHandler.Request(false));
 
@@ -34,8 +35,8 @@ public class RecordedExceptionTranslationTests
     public async Task Dispatch_RecordedExceptionWithRegisteredHandler_ResultsContainTranslatedMessage()
     {
         var sut = Factory.CreateMediator(c => c
-            .Use<RecordMiddleware>()
-            .AddExceptionHandler<RecordedExceptionHandler>());
+            .AddExceptionHandler<RecordedExceptionHandler>()
+            .Use<RecordMiddleware>());
 
         var result = await sut.Dispatch(new SingleHandler.Message(false));
 
@@ -73,7 +74,7 @@ public class RecordedExceptionTranslationTests
         var result = await sut.Execute(new SingleHandler.Request(false));
 
         Assert.False(result.Success);
-        Assert.Single(result.Results.OfType<Notifications.Notification>());
+        Assert.Single(result.Results.OfType<Notification>());
     }
 
     /// <summary>
@@ -95,8 +96,8 @@ public class RecordedExceptionTranslationTests
     public async Task Dispatch_RecordedExceptionThenStatusResetToSucceeded_IsNotTranslated()
     {
         var sut = Factory.CreateMediator(c => c
-            .Use<RecordThenSucceedMiddleware>()
-            .AddExceptionHandler<RecordedExceptionHandler>());
+            .AddExceptionHandler<RecordedExceptionHandler>()
+            .Use<RecordThenSucceedMiddleware>());
 
         var result = await sut.Dispatch(new SingleHandler.Message(false));
 
