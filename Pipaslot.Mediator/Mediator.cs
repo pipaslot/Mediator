@@ -4,6 +4,7 @@ using Pipaslot.Mediator.Abstractions;
 using Pipaslot.Mediator.Configuration;
 using Pipaslot.Mediator.Middlewares;
 using Pipaslot.Mediator.Middlewares.Features;
+using Pipaslot.Mediator.Notifications;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -43,6 +44,7 @@ internal class Mediator(IServiceProvider serviceProvider, MediatorContextAccesso
                 throw MediatorNoHandlerFoundException.Create(message.GetType(), context);
             }
 
+            await HandleRecordedExceptions(context).ConfigureAwait(false);
             return new MediatorResponse(context.Status == ExecutionStatus.Succeeded, context.Results);
         }
         catch (Exception e)
@@ -91,6 +93,7 @@ internal class Mediator(IServiceProvider serviceProvider, MediatorContextAccesso
                 throw MediatorNoHandlerFoundException.Create(request.GetType(), context);
             }
 
+            await HandleRecordedExceptions(context).ConfigureAwait(false);
             var success = context.Status == ExecutionStatus.Succeeded;
             var response = new MediatorResponse<TResult>(success, context.Results);
             if (success && !response.HasResult<TResult>())
@@ -198,6 +201,36 @@ internal class Mediator(IServiceProvider serviceProvider, MediatorContextAccesso
         // both stay "unexpected" by default - full detail to the log only, a generic message to the client.
         logger.LogError(exception, "Unhandled exception while processing Mediator action '{Action}'.", context.ActionIdentifier);
         context.AddError(GenericErrorMessage);
+    }
+
+    /// <summary>
+    /// Boundary used by Dispatch/Execute once the pipeline finished without throwing: an exception recorded via
+    /// <see cref="MediatorContext.AddException"/> gets the same translation as a thrown one, so a middleware that fails
+    /// the action by recording an exception still produces a message for the caller. The generic fallback message is
+    /// added only when the failed action carries no error message yet - a middleware calling <c>AddError</c> together
+    /// with <c>AddException</c> has already said what the user should read.
+    /// </summary>
+    private async Task HandleRecordedExceptions(MediatorContext context)
+    {
+        if (context.Exceptions.Count == 0 || context.Status == ExecutionStatus.Succeeded)
+        {
+            return;
+        }
+
+        var hasErrorMessage = context.Results.Any(r => r is Notification notification && notification.Type.IsError());
+        foreach (var exception in context.Exceptions.ToArray())
+        {
+            if (await TryTranslate(exception, context).ConfigureAwait(false))
+            {
+                continue;
+            }
+
+            logger.LogError(exception, "Exception recorded while processing Mediator action '{Action}'.", context.ActionIdentifier);
+            if (!hasErrorMessage)
+            {
+                context.AddError(GenericErrorMessage);
+            }
+        }
     }
 
     /// <summary>

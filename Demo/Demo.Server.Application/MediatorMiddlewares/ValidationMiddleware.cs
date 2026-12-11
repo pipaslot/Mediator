@@ -14,16 +14,24 @@ internal sealed class ValidationMiddleware(IServiceProvider services) : IMediato
 {
     public async Task Invoke(MediatorContext context, MiddlewareDelegate next)
     {
-        await Validate(context.Action, new HashSet<object>(ReferenceEqualityComparer.Instance), context.CancellationToken);
+        var failure = await Validate(context.Action, new HashSet<object>(ReferenceEqualityComparer.Instance), context.CancellationToken);
+        if (failure is not null)
+        {
+            // Recorded, not thrown: Dispatch/Execute translate it through ValidationExceptionHandler into messages of
+            // the response, ExecuteUnhandled callers get the ValidationException back. The handler is never reached.
+            context.AddException(failure);
+            return;
+        }
+
         await next(context);
     }
 
-    private async Task Validate(object? instance, HashSet<object> visited, CancellationToken cancellationToken)
+    private async Task<ValidationException?> Validate(object? instance, HashSet<object> visited, CancellationToken cancellationToken)
     {
         // Reference equality, because records compare by value and two equal DTOs must both be validated
         if (instance is null || !visited.Add(instance))
         {
-            return;
+            return null;
         }
 
         var type = instance.GetType();
@@ -32,9 +40,7 @@ internal sealed class ValidationMiddleware(IServiceProvider services) : IMediato
             var result = await validator.ValidateAsync(new ValidationContext<object>(instance), cancellationToken);
             if (!result.IsValid)
             {
-                // Thrown, not just recorded into the context: only a thrown exception reaches the exception handler
-                // which turns the errors into messages of the response
-                throw new ValidationException(result.Errors);
+                return new ValidationException(result.Errors);
             }
         }
 
@@ -56,14 +62,19 @@ internal sealed class ValidationMiddleware(IServiceProvider services) : IMediato
 
                 foreach (var item in items)
                 {
-                    await Validate(item, visited, cancellationToken);
+                    if (await Validate(item, visited, cancellationToken) is { } itemFailure)
+                    {
+                        return itemFailure;
+                    }
                 }
             }
-            else if (IsOwnType(property.PropertyType))
+            else if (IsOwnType(property.PropertyType) && await Validate(property.GetValue(instance), visited, cancellationToken) is { } propertyFailure)
             {
-                await Validate(property.GetValue(instance), visited, cancellationToken);
+                return propertyFailure;
             }
         }
+
+        return null;
     }
 
     // Only the Demo's own DTOs and actions are walked, never framework types like Stream or CancellationToken
