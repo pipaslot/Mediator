@@ -63,4 +63,28 @@ internal static class DiagnosticDescriptors
         isEnabledByDefault: true,
         description: "PolicyResolver ANDs every active authorization source together - IActionAuthorization on the action, IHandlerAuthorization<T>/IHandlerAuthorizationAsync<T> on the handler, and policy attributes (anything implementing IPolicy, e.g. AuthenticatedPolicyAttribute/RolePolicyAttribute) on either - regardless of how many are declared or where, so declaring authorization on both sides of a pair or combining an interface with an attribute on one class both still run correctly. It is a maintainability risk rather than a runtime failure: the effective policy can then only be read by checking every source across however many classes declare one, and a future edit to one source can silently leave another stale. Any number of sources declared on a single class (several attributes, or the interface alone) stay on one class and are not flagged - only a source appearing on both the action and the handler, or an interface mixed with an attribute on the same class, is.",
         helpLinkUri: "https://github.com/pipaslot/Mediator/wiki/7.-Authorization#keep-authorization-for-an-actionhandler-pair-in-one-place-pipmed005");
+
+    public const string UnguardedUnhandledCallInComponentId = "PIPMED006";
+
+    public static readonly DiagnosticDescriptor UnguardedUnhandledCallInComponent = new(
+        UnguardedUnhandledCallInComponentId,
+        title: "Unhandled mediator call in a Blazor component is not guarded by try/catch",
+        messageFormat: "'{0}' in Blazor component '{1}' is not inside a try/catch, so its exception reaches the renderer; wrap the call in try/catch, or call '{2}' and check the IMediatorResponse instead",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "DispatchUnhandled/ExecuteUnhandled throw on failure. Inside a Blazor component an exception that escapes a lifecycle method or an event handler is caught only by an ErrorBoundary above the component; without one it terminates the circuit in Interactive Server and shows the error UI in WebAssembly. Whether an ErrorBoundary is present is decided by the runtime component tree, so the rule cannot see it - disable PIPMED006 (NoWarn) when the application relies on an ErrorBoundary. Any enclosing try with a catch clause suppresses the rule, whatever it catches.",
+        helpLinkUri: "https://github.com/pipaslot/Mediator/wiki/5.-Mediator-API#unhandled-call-outside-of-trycatch-pipmed006-pipmed007");
+
+    public const string UnguardedUnhandledCallInHostedServiceId = "PIPMED007";
+
+    public static readonly DiagnosticDescriptor UnguardedUnhandledCallInHostedService = new(
+        UnguardedUnhandledCallInHostedServiceId,
+        title: "Unhandled mediator call in a hosted service is not guarded by try/catch",
+        messageFormat: "'{0}' in hosted service '{1}' is not inside a try/catch, so its exception escapes the hosted service; wrap the call in try/catch, or call '{2}' and check the IMediatorResponse instead",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "DispatchUnhandled/ExecuteUnhandled throw on failure. An exception escaping BackgroundService.ExecuteAsync stops the whole host by default (BackgroundServiceExceptionBehavior.StopHost), and one escaping IHostedService.StartAsync fails the application start. Only the members the host calls directly (ExecuteAsync and the IHostedService/IHostedLifecycleService methods) are checked; helper methods they call are not. Any enclosing try with a catch clause suppresses the rule, whatever it catches.",
+        helpLinkUri: "https://github.com/pipaslot/Mediator/wiki/5.-Mediator-API#unhandled-call-outside-of-trycatch-pipmed006-pipmed007");
 }
