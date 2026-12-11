@@ -58,8 +58,16 @@ public class NotificationReceiverMiddleware : IMediatorMiddleware, INotification
         }
     }
 
-    internal void SendNotifications(params Notification[] notifications)
+    /// <returns>False when nobody subscribed to <see cref="NotificationReceived"/>, so the notifications were not delivered</returns>
+    internal bool SendNotifications(params Notification[] notifications)
     {
-        NotificationReceived?.Invoke(this, new NotificationReceivedEventArgs(notifications));
+        var handler = NotificationReceived;
+        if (handler is null)
+        {
+            return false;
+        }
+
+        handler.Invoke(this, new NotificationReceivedEventArgs(notifications));
+        return true;
     }
 }
