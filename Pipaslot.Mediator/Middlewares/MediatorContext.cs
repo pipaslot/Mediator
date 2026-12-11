@@ -63,10 +63,10 @@ public class MediatorContext
     private readonly List<Exception> _exceptions = new(0);
 
     /// <summary>
-    /// Exceptions recorded via <see cref="AddException"/>. Kept separate from
-    /// <see cref="Results"/> by construction: only <see cref="IMediator.DispatchUnhandled"/>/<see cref="IMediator.ExecuteUnhandled"/>
-    /// read this collection (to rethrow the original exception instead of a generic wrapper) - it never reaches
-    /// <see cref="IMediator.Dispatch"/>/<see cref="IMediator.Execute{TResult}"/> callers or gets serialized to a client.
+    /// Exceptions recorded via <see cref="AddException"/>. Kept separate from <see cref="Results"/> by construction, so
+    /// the exception itself is never serialized to a client: <see cref="IMediator.DispatchUnhandled"/>/<see cref="IMediator.ExecuteUnhandled"/>
+    /// rethrow the original exception, <see cref="IMediator.Dispatch"/>/<see cref="IMediator.Execute{TResult}"/> translate it
+    /// through the registered <see cref="IMediatorExceptionHandler{TException}"/> exactly like a thrown exception.
     /// </summary>
     public IReadOnlyCollection<Exception> Exceptions => _exceptions;
 
@@ -243,9 +243,11 @@ public class MediatorContext
     /// <summary>
     /// Record an exception that <see cref="IMediator.DispatchUnhandled"/>/<see cref="IMediator.ExecuteUnhandled"/> should
     /// rethrow (or aggregate, if more than one is recorded) instead of wrapping it in a generic <see cref="MediatorUnhandledErrorException"/>.
-    /// Sets <see cref="MediatorContext.Status"/> to <see cref="ExecutionStatus.Failed"/>. Does not add a <see cref="Notification"/>
-    /// and never appears in <see cref="MediatorContext.Results"/> - unlike <see cref="MediatorContextExtensions.AddError(MediatorContext, string, bool)"/>,
-    /// it is invisible to <see cref="IMediator.Dispatch"/>/<see cref="IMediator.Execute{TResult}"/> callers.
+    /// Sets <see cref="MediatorContext.Status"/> to <see cref="ExecutionStatus.Failed"/>. The exception itself never appears in
+    /// <see cref="MediatorContext.Results"/>: once the pipeline finishes, <see cref="IMediator.Dispatch"/>/<see cref="IMediator.Execute{TResult}"/>
+    /// translate it like a thrown exception - a registered <see cref="IMediatorExceptionHandler{TException}"/> provides the
+    /// message, otherwise the generic message is added, unless the action already carries an error message from
+    /// <see cref="MediatorContextExtensions.AddError(MediatorContext, string, bool)"/>.
     /// </summary>
     /// <param name="exception">The original exception to preserve for the re-throw bridge</param>
     public void AddException(Exception exception)
