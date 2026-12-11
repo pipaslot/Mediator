@@ -6,7 +6,7 @@ using Pipaslot.Mediator.Authorization;
 
 namespace Demo.Server.Application.Handlers.Tickets;
 
-internal class TicketDetailQueryHandler(TicketStore store, CurrentUser user)
+internal class TicketDetailQueryHandler(TicketStore store, IClaimPrincipalAccessor user)
     : IRequestHandler<TicketDetailQuery, TicketDetailDto>, IHandlerAuthorization<TicketDetailQuery>
 {
     public IPolicy Authorize(TicketDetailQuery action) => TicketPolicies.Access(store, user, action.TicketId);

@@ -13,7 +13,7 @@ internal static class TicketPolicies
     /// <summary>
     /// The ticket exists and the user is its owner or a member of the staff, plus rules specific for the action
     /// </summary>
-    public static IPolicy Access(TicketStore store, CurrentUser user, int ticketId, Func<TicketListItemDto, Rule[]>? extra = null)
+    public static IPolicy Access(TicketStore store, IClaimPrincipalAccessor user, int ticketId, Func<TicketListItemDto, Rule[]>? extra = null)
     {
         var ticket = store.Find(ticketId);
         if (ticket is null)
@@ -24,7 +24,7 @@ internal static class TicketPolicies
 
         // Rules joined by + are skipped when they do not apply, like UnavailableIf with a false condition.
         // And() would treat them as denied.
-        RuleSet rules = Rule.DenyOrAllow(!user.IsStaff && ticket.Owner != user.Name, "The ticket belongs to another customer.");
+        RuleSet rules = Rule.DenyOrAllow(!user.IsStaff() && ticket.Owner != user.UserName(), "The ticket belongs to another customer.");
         foreach (var rule in extra?.Invoke(ticket) ?? [])
         {
             rules += rule;

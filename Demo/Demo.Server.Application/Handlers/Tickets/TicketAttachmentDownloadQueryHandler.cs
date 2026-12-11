@@ -8,7 +8,7 @@ using Pipaslot.Mediator.Authorization;
 
 namespace Demo.Server.Application.Handlers.Tickets;
 
-internal class TicketAttachmentDownloadQueryHandler(TicketStore store, CurrentUser user)
+internal class TicketAttachmentDownloadQueryHandler(TicketStore store, IClaimPrincipalAccessor user)
     : IRequestHandler<TicketAttachmentDownloadQuery, FileDownloadDto>, IHandlerAuthorization<TicketAttachmentDownloadQuery>
 {
     public IPolicy Authorize(TicketAttachmentDownloadQuery action) => TicketPolicies.Access(store, user, action.TicketId);
