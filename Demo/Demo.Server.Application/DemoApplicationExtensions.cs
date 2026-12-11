@@ -3,7 +3,6 @@ using Demo.Contracts.Tickets;
 using Demo.Server.Application.Handlers.Tickets;
 using Demo.Server.Application.MediatorExceptionHandlers;
 using Demo.Server.Application.MediatorMiddlewares;
-using Demo.Server.Application.Services.Identity;
 using Demo.Server.Application.Services.Tickets;
 using Microsoft.Extensions.DependencyInjection;
 using Pipaslot.Mediator;
@@ -58,7 +57,6 @@ public static class DemoApplicationExtensions
         services.AddSingleton<ICustomerNotifier, CustomerNotifier>();
         services.AddScoped<TicketEscalationService>();
         services.AddHostedService<TicketSlaWatcher>();
-        services.AddScoped<CurrentUser>();
         return services;
     }
 }

@@ -3,16 +3,17 @@ using Demo.Contracts.Tickets;
 using Demo.Server.Application.Services.Identity;
 using Demo.Server.Application.Services.Tickets;
 using Pipaslot.Mediator;
+using Pipaslot.Mediator.Authorization;
 using System.Text;
 
 namespace Demo.Server.Application.Handlers.Tickets;
 
-internal class TicketExportQueryHandler(TicketStore store, CurrentUser user) : IRequestHandler<TicketExportQuery, FileDownloadDto>
+internal class TicketExportQueryHandler(TicketStore store, IClaimPrincipalAccessor user) : IRequestHandler<TicketExportQuery, FileDownloadDto>
 {
     public Task<FileDownloadDto> Handle(TicketExportQuery action, CancellationToken cancellationToken)
     {
         var csv = new StringBuilder("Id,Title,Owner,AssignedTo,Status\r\n");
-        foreach (var ticket in TicketPolicies.Visible(store, user.Name, user.IsStaff))
+        foreach (var ticket in TicketPolicies.Visible(store, user.UserName(), user.IsStaff()))
         {
             csv.Append($"{ticket.Id},{Escape(ticket.Title)},{ticket.Owner},{ticket.AssignedTo},{ticket.Status}\r\n");
         }

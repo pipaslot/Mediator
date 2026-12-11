@@ -7,7 +7,7 @@ using Pipaslot.Mediator.Authorization;
 
 namespace Demo.Server.Application.Handlers.Tickets;
 
-internal class TicketCommentAddCommandHandler(TicketStore store, CurrentUser user)
+internal class TicketCommentAddCommandHandler(TicketStore store, IClaimPrincipalAccessor user)
     : IMessageHandler<TicketCommentAddCommand>, IHandlerAuthorization<TicketCommentAddCommand>
 {
     public IPolicy Authorize(TicketCommentAddCommand action) => TicketPolicies.Access(store, user, action.TicketId, ticket =>
@@ -24,6 +24,6 @@ internal class TicketCommentAddCommandHandler(TicketStore store, CurrentUser use
         }
 
         var attachments = await TicketAttachmentReader.Read(uploads, cancellationToken);
-        store.AddComment(action.TicketId, user.Name, action.Data.Text.Trim(), attachments);
+        store.AddComment(action.TicketId, user.UserName(), action.Data.Text.Trim(), attachments);
     }
 }
