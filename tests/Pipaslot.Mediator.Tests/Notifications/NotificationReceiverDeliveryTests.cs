@@ -9,8 +9,8 @@ namespace Pipaslot.Mediator.Tests.Notifications;
 
 /// <summary>
 /// A notification added through <see cref="INotificationProvider"/> outside of any mediator call, for both providers
-/// <c>AddMediator</c> can register (with and without the context accessor). It goes straight to the notification
-/// receiver, and without one it is lost with a warning. Notifications added inside a call are covered by
+/// <c>AddMediator</c> can register (with and without the context accessor). It goes straight to the subscribers of
+/// <see cref="INotificationReceiver.NotificationReceived"/>, and without a subscriber it is lost with a warning. Notifications added inside a call are covered by
 /// <c>NotificationPropagationTests</c>.
 /// </summary>
 public class NotificationReceiverDeliveryTests
@@ -21,9 +21,9 @@ public class NotificationReceiverDeliveryTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Add_OutsideMediatorCallWithoutReceiver_LogsWarningWithoutContent(bool addContextAccessor)
+    public void Add_OutsideMediatorCallWithoutSubscriber_LogsWarningWithoutContent(bool addContextAccessor)
     {
-        var (services, logger) = CreateServices(addContextAccessor, useReceiver: false);
+        var (services, logger) = CreateServices(addContextAccessor);
 
         services.GetRequiredService<INotificationProvider>().AddWarning(Content, Source);
 
@@ -36,9 +36,9 @@ public class NotificationReceiverDeliveryTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Add_OutsideMediatorCallWithReceiver_RaisesReceiverAndLogsNothing(bool addContextAccessor)
+    public void Add_OutsideMediatorCallWithSubscriber_RaisesReceiverAndLogsNothing(bool addContextAccessor)
     {
-        var (services, logger) = CreateServices(addContextAccessor, useReceiver: true);
+        var (services, logger) = CreateServices(addContextAccessor);
         Notification[]? received = null;
         services.GetRequiredService<INotificationReceiver>().NotificationReceived += (_, args) => received = args.Notifications.ToArray();
 
@@ -48,16 +48,12 @@ public class NotificationReceiverDeliveryTests
         Assert.Empty(logger.Entries);
     }
 
-    private static (IServiceProvider Services, TestLogger<INotificationProvider> Logger) CreateServices(bool addContextAccessor, bool useReceiver)
+    private static (IServiceProvider Services, TestLogger<INotificationProvider> Logger) CreateServices(bool addContextAccessor)
     {
         var logger = new TestLogger<INotificationProvider>();
         var collection = new ServiceCollection();
         collection.AddSingleton<ILogger<INotificationProvider>>(logger);
-        var configurator = collection.AddMediator<HandlerExecutionMiddleware>(addContextAccessor);
-        if (useReceiver)
-        {
-            configurator.UseNotificationReceiver();
-        }
+        collection.AddMediator<HandlerExecutionMiddleware>(addContextAccessor);
 
         return (collection.BuildServiceProvider().CreateScope().ServiceProvider, logger);
     }
