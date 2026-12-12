@@ -35,6 +35,18 @@ internal static class TicketPolicies
     }
 
     /// <summary>
+    /// Whether the user can assign the ticket to himself. Shared by <see cref="TicketAssignCommandHandler"/>, which enforces it,
+    /// and <see cref="TicketQueueQueryHandler"/>, which sends it to the button, so both follow the same rules.
+    /// </summary>
+    public static Permit Assign(TicketListItemDto ticket, bool isStaff)
+    {
+        var isOpen = ticket.Status != TicketStatus.Closed;
+        return Permit.EnabledOrUnavailable(isOpen, "The ticket is closed.")
+               & Permit.EnabledOrUnavailable(!isOpen || ticket.AssignedTo is null, $"The ticket is already assigned to {ticket.AssignedTo}.")
+               & Permit.EnabledOrDisabled(isStaff, "Only agents and admins can assign tickets.");
+    }
+
+    /// <summary>
     /// Tickets the user can see: all of them for the staff, own ones for a customer
     /// </summary>
     /// <remarks>Takes the identity as values, so that a handler can read it before an <c>await</c></remarks>

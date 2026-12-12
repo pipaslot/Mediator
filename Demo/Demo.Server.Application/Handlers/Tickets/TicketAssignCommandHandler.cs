@@ -11,9 +11,7 @@ internal class TicketAssignCommandHandler(TicketStore store, IClaimPrincipalAcce
 {
     public IPolicy Authorize(TicketAssignCommand action) => TicketPolicies.Access(store, user, action.TicketId, ticket =>
     [
-        Rule.UnavailableIf(ticket.Status == TicketStatus.Closed, "The ticket is closed."),
-        Rule.UnavailableIf(ticket.Status != TicketStatus.Closed && ticket.AssignedTo is not null, $"The ticket is already assigned to {ticket.AssignedTo}."),
-        Rule.DenyOrAllow(!user.IsStaff(), "Only agents and admins can assign tickets.")
+        TicketPolicies.Assign(ticket, user.IsStaff()).ToRule()
     ]);
 
     public Task Handle(TicketAssignCommand action, CancellationToken cancellationToken)
