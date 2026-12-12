@@ -12,11 +12,11 @@ namespace Demo.Server.Tests.Application.Services.Tickets;
 /// started directly with a time after the SLA, instead of waiting for the timer. Escalation requested by a user is covered
 /// by <see cref="Handlers.Tickets.TicketEscalateCommandHandlerTests"/>, both share <see cref="TicketEscalationService"/>.
 /// </summary>
-public class TicketSlaWatcherTests(DemoTestHost host) : IClassFixture<DemoTestHost>
+public class TicketSlaWatcherBackgroundServiceTests(DemoTestHost host) : IClassFixture<DemoTestHost>
 {
-    private TicketSlaWatcher Watcher => host.ServerServices.GetServices<IHostedService>().OfType<TicketSlaWatcher>().Single();
+    private TicketSlaWatcherBackgroundService WatcherBackgroundService => host.ServerServices.GetServices<IHostedService>().OfType<TicketSlaWatcherBackgroundService>().Single();
 
-    private static DateTime AfterSla => DateTime.UtcNow + TicketSlaWatcher.Sla + TimeSpan.FromMinutes(1);
+    private static DateTime AfterSla => DateTime.UtcNow + TicketSlaWatcherBackgroundService.Sla + TimeSpan.FromMinutes(1);
 
     [Fact]
     public async Task EscalateOverdue_NewTicketAfterSla_EscalatedBySystem()
@@ -24,10 +24,10 @@ public class TicketSlaWatcherTests(DemoTestHost host) : IClassFixture<DemoTestHo
         await using var customer = host.CreateClient(Users.Customer);
         var ticketId = await customer.CreateTicket();
 
-        await Watcher.EscalateOverdue(AfterSla, CancellationToken.None);
+        await WatcherBackgroundService.EscalateOverdue(AfterSla, CancellationToken.None);
 
         var escalated = Assert.Single(await GetEscalations(ticketId));
-        Assert.Equal(TicketSlaWatcher.Author, escalated.Author);
+        Assert.Equal(TicketSlaWatcherBackgroundService.Author, escalated.Author);
     }
 
     [Fact]
@@ -36,7 +36,7 @@ public class TicketSlaWatcherTests(DemoTestHost host) : IClassFixture<DemoTestHo
         await using var customer = host.CreateClient(Users.Customer);
         var ticketId = await customer.CreateTicket();
 
-        await Watcher.EscalateOverdue(DateTime.UtcNow, CancellationToken.None);
+        await WatcherBackgroundService.EscalateOverdue(DateTime.UtcNow, CancellationToken.None);
 
         Assert.Empty(await GetEscalations(ticketId));
     }
@@ -49,7 +49,7 @@ public class TicketSlaWatcherTests(DemoTestHost host) : IClassFixture<DemoTestHo
         await using var agent = host.CreateClient(Users.Agent);
         await agent.Mediator.DispatchUnhandled(new TicketAssignCommand(ticketId));
 
-        await Watcher.EscalateOverdue(AfterSla, CancellationToken.None);
+        await WatcherBackgroundService.EscalateOverdue(AfterSla, CancellationToken.None);
 
         Assert.Empty(await GetEscalations(ticketId));
     }
@@ -61,7 +61,7 @@ public class TicketSlaWatcherTests(DemoTestHost host) : IClassFixture<DemoTestHo
         var failingId = await customer.CreateTicket($"Printer {VendorHelpdeskClient.FailingTitle}");
         var ticketId = await customer.CreateTicket();
 
-        await Watcher.EscalateOverdue(AfterSla, CancellationToken.None);
+        await WatcherBackgroundService.EscalateOverdue(AfterSla, CancellationToken.None);
 
         Assert.Empty(await GetEscalations(failingId));
         Assert.Single(await GetEscalations(ticketId));
@@ -73,8 +73,8 @@ public class TicketSlaWatcherTests(DemoTestHost host) : IClassFixture<DemoTestHo
         await using var customer = host.CreateClient(Users.Customer);
         var ticketId = await customer.CreateTicket();
 
-        await Watcher.EscalateOverdue(AfterSla, CancellationToken.None);
-        await Watcher.EscalateOverdue(AfterSla, CancellationToken.None);
+        await WatcherBackgroundService.EscalateOverdue(AfterSla, CancellationToken.None);
+        await WatcherBackgroundService.EscalateOverdue(AfterSla, CancellationToken.None);
 
         Assert.Single(await GetEscalations(ticketId));
     }
