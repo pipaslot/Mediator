@@ -56,7 +56,7 @@ public static class DemoApplicationExtensions
         services.AddSingleton<IVendorHelpdeskClient, VendorHelpdeskClient>();
         services.AddSingleton<ICustomerNotifier, CustomerNotifier>();
         services.AddScoped<TicketEscalationService>();
-        services.AddHostedService<TicketSlaWatcher>();
+        services.AddHostedService<TicketSlaWatcherBackgroundService>();
         return services;
     }
 }

@@ -2,7 +2,7 @@ namespace Demo.Server.Application.Services.Tickets;
 
 /// <summary>
 /// Escalates a ticket to the helpdesk of the vendor and records the reference of the incident in the ticket. Shared by
-/// the handler of the user's command and by <see cref="TicketSlaWatcher"/>, which runs without a user.
+/// the handler of the user's command and by <see cref="TicketSlaWatcherBackgroundService"/>, which runs without a user.
 /// </summary>
 /// <remarks>
 /// Checks no permissions: the handler has authorized the user already, the watcher is the server itself. The caller

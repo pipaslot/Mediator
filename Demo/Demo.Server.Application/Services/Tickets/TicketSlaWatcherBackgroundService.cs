@@ -12,7 +12,7 @@ namespace Demo.Server.Application.Services.Tickets;
 /// A hosted service is a singleton and lives as long as the application. It therefore holds no services itself and creates
 /// a scope for every run, as a scoped service (a DbContext in a real application) must not outlive one unit of work.
 /// </remarks>
-internal class TicketSlaWatcher(IServiceScopeFactory scopeFactory, ILogger<TicketSlaWatcher> logger) : BackgroundService
+internal class TicketSlaWatcherBackgroundService(IServiceScopeFactory scopeFactory, ILogger<TicketSlaWatcherBackgroundService> logger) : BackgroundService
 {
     /// <summary>How long a ticket may stay new before it is escalated</summary>
     public static readonly TimeSpan Sla = TimeSpan.FromMinutes(30);
