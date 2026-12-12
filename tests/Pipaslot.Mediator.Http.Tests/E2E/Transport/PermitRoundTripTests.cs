@@ -40,7 +40,7 @@ public class PermitRoundTripTests
 
     private class GetDetailHandler : IRequestHandler<GetDetail, Detail>
     {
-        public static readonly Permit Permit = new(PermitStatus.Disabled, "The record is locked.");
+        public static readonly Permit Permit = new(AccessType.Deny, "The record is locked.");
 
         public Task<Detail> Handle(GetDetail action, CancellationToken cancellationToken) => Task.FromResult(new Detail { CanEdit = Permit });
     }

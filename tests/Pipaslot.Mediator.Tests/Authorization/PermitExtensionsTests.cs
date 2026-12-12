@@ -12,45 +12,59 @@ namespace Pipaslot.Mediator.Tests.Authorization;
 /// </summary>
 public class PermitExtensionsTests
 {
-    private readonly DefaultNodeFormatter _formatter = new();
-
     [Theory]
-    [InlineData(RuleOutcome.Allow, PermitStatus.Enabled)]
-    [InlineData(RuleOutcome.Deny, PermitStatus.Disabled)]
-    [InlineData(RuleOutcome.Unavailable, PermitStatus.Unavailable)]
-    [InlineData(RuleOutcome.Ignored, PermitStatus.Disabled)]
-    public void ToPermit_SingleRule_MapsOutcome(RuleOutcome outcome, PermitStatus expected)
+    [InlineData(RuleOutcome.Allow, AccessType.Allow)]
+    [InlineData(RuleOutcome.Deny, AccessType.Deny)]
+    [InlineData(RuleOutcome.Unavailable, AccessType.Unavailable)]
+    [InlineData(RuleOutcome.Ignored, AccessType.Deny)]
+    public void ToPermit_SingleRule_MapsOutcome(RuleOutcome outcome, AccessType expected)
     {
-        var permit = _formatter.ToPermit(new Rule("Name", "Value", outcome));
+        var permit = new Rule("Name", "Value", outcome).ToPermit();
 
-        Assert.Equal(expected, permit.Status);
+        Assert.Equal(expected, permit.Access);
     }
 
     [Fact]
     public void ToPermit_DenyAndUnavailable_UnavailableWinsLikeInPipeline()
     {
-        var permit = _formatter.ToPermit(Rule.Deny("Denied.") & Rule.Unavailable("Hidden."));
+        var permit = (Rule.Deny("Denied.") & Rule.Unavailable("Hidden.")).ToPermit();
 
-        Assert.Equal(PermitStatus.Unavailable, permit.Status);
+        Assert.Equal(AccessType.Unavailable, permit.Access);
     }
 
     [Fact]
-    public void ToPermit_DeniedRule_ReasonIsFormattedByFormatter()
+    public void ToPermit_WithoutFormatter_ReasonIsFormattedByDefaultFormatter()
     {
         var rules = new RuleSet(Rule.Deny("Denied."));
 
-        var permit = _formatter.ToPermit(rules);
+        var permit = rules.ToPermit();
 
-        Assert.Equal(_formatter.Format(rules.Reduce()), permit.Reason);
+        Assert.Equal(new DefaultNodeFormatter().Format(rules.Reduce()), permit.Reason);
     }
 
     [Fact]
-    public async Task ToPermit_Policy_IsResolvedBeforeEvaluation()
+    public void ToPermit_WithFormatter_ReasonIsFormattedByGivenFormatter()
+    {
+        var formatter = Substitute.For<INodeFormatter>();
+        formatter.Format(Arg.Any<IRecursiveNode>()).Returns("Custom.");
+
+        var permit = Rule.Deny("Denied.").ToPermit(formatter);
+
+        Assert.Equal("Custom.", permit.Reason);
+    }
+
+    [Fact]
+    public async Task ToPermit_Policy_UsesFormatterRegisteredInServices()
     {
         IPolicy policy = Rule.Deny("Denied.");
 
-        var permit = await _formatter.ToPermit(policy, Substitute.For<IServiceProvider>());
+        var formatter = Substitute.For<INodeFormatter>();
+        formatter.Format(Arg.Any<IRecursiveNode>()).Returns("Custom.");
+        var services = Substitute.For<IServiceProvider>();
+        services.GetService(typeof(INodeFormatter)).Returns(formatter);
 
-        Assert.Equal(PermitStatus.Disabled, permit.Status);
+        var permit = await policy.ToPermit(services);
+
+        Assert.Equal(new Permit(AccessType.Deny, "Custom."), permit);
     }
 }

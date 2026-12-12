@@ -20,7 +20,7 @@ public class TicketDetailQueryHandlerTests(DemoTestHost host) : IClassFixture<De
 
         var detail = await client.Mediator.ExecuteUnhandled(new TicketDetailQuery(ticketId));
 
-        Assert.Equal(PermitStatus.Disabled, detail.CanAssign.Status);
+        Assert.Equal(AccessType.Deny, detail.CanAssign.Access);
         Assert.Contains("Only agents and admins can assign tickets.", detail.CanAssign.Reason);
     }
 

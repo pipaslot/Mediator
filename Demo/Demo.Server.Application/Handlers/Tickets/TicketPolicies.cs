@@ -13,7 +13,7 @@ internal static class TicketPolicies
     /// <summary>
     /// The ticket exists and the user is its owner or a member of the staff, plus rules specific for the action
     /// </summary>
-    public static IPolicy Access(TicketStore store, IClaimPrincipalAccessor user, int ticketId, Func<TicketListItemDto, Rule[]>? extra = null)
+    public static IPolicy Access(TicketStore store, IClaimPrincipalAccessor user, int ticketId, Func<TicketListItemDto, RuleSet>? extra = null)
     {
         var ticket = store.Find(ticketId);
         if (ticket is null)
@@ -25,9 +25,9 @@ internal static class TicketPolicies
         // Rules joined by + are skipped when they do not apply, like UnavailableIf with a false condition.
         // And() would treat them as denied.
         RuleSet rules = Rule.DenyOrAllow(!user.IsStaff() && ticket.Owner != user.UserName(), "The ticket belongs to another customer.");
-        foreach (var rule in extra?.Invoke(ticket) ?? [])
+        if (extra is not null)
         {
-            rules += rule;
+            rules += extra(ticket);
         }
 
         return IdentityPolicy.Authenticated()
@@ -38,30 +38,24 @@ internal static class TicketPolicies
     /// Rules for assigning the ticket. Enforced by <see cref="TicketAssignCommandHandler"/> and sent to the buttons as a permit,
     /// so the button and the command follow one definition.
     /// </summary>
-    public static Rule[] Assign(TicketListItemDto ticket, IClaimPrincipalAccessor user) =>
-    [
+    public static RuleSet Assign(TicketListItemDto ticket, IClaimPrincipalAccessor user) => new(
         Rule.UnavailableIf(ticket.Status == TicketStatus.Closed, "The ticket is closed."),
         Rule.UnavailableIf(ticket.Status != TicketStatus.Closed && ticket.AssignedTo is not null, $"The ticket is already assigned to {ticket.AssignedTo}."),
-        Rule.DenyOrAllow(!user.IsStaff(), "Only agents and admins can assign tickets.")
-    ];
+        Rule.DenyOrAllow(!user.IsStaff(), "Only agents and admins can assign tickets."));
 
     /// <summary>
     /// Rules for closing the ticket, see <see cref="Assign"/>
     /// </summary>
-    public static Rule[] Close(TicketListItemDto ticket, IClaimPrincipalAccessor user) =>
-    [
+    public static RuleSet Close(TicketListItemDto ticket, IClaimPrincipalAccessor user) => new(
         Rule.UnavailableIf(ticket.Status == TicketStatus.Closed, "The ticket is already closed."),
-        Rule.DenyOrAllow(!user.IsAdmin() && ticket.AssignedTo != user.UserName(), "Only the assigned agent or an admin can close the ticket.")
-    ];
+        Rule.DenyOrAllow(!user.IsAdmin() && ticket.AssignedTo != user.UserName(), "Only the assigned agent or an admin can close the ticket."));
 
     /// <summary>
     /// Rules for escalating the ticket, see <see cref="Assign"/>
     /// </summary>
-    public static Rule[] Escalate(TicketListItemDto ticket, IClaimPrincipalAccessor user) =>
-    [
+    public static RuleSet Escalate(TicketListItemDto ticket, IClaimPrincipalAccessor user) => new(
         Rule.UnavailableIf(ticket.Status == TicketStatus.Closed, "Closed tickets can not be escalated."),
-        Rule.DenyOrAllow(!user.IsStaff(), "Only the staff can escalate a ticket.")
-    ];
+        Rule.DenyOrAllow(!user.IsStaff(), "Only the staff can escalate a ticket."));
 
     /// <summary>
     /// Tickets the user can see: all of them for the staff, own ones for a customer

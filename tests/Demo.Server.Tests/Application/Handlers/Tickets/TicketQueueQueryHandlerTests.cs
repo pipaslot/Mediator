@@ -19,7 +19,7 @@ public class TicketQueueQueryHandlerTests(DemoTestHost host) : IClassFixture<Dem
 
         var queue = await agent.Mediator.ExecuteUnhandled(new TicketQueueQuery());
 
-        Assert.Equal(PermitStatus.Enabled, queue.Single(t => t.Id == ticketId).CanAssign.Status);
+        Assert.Equal(AccessType.Allow, queue.Single(t => t.Id == ticketId).CanAssign.Access);
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public class TicketQueueQueryHandlerTests(DemoTestHost host) : IClassFixture<Dem
         var queue = await agent.Mediator.ExecuteUnhandled(new TicketQueueQuery());
 
         var permit = queue.Single(t => t.Id == ticketId).CanAssign;
-        Assert.Equal(PermitStatus.Unavailable, permit.Status);
+        Assert.Equal(AccessType.Unavailable, permit.Access);
         Assert.Contains("already assigned", permit.Reason);
     }
 

@@ -1,4 +1,5 @@
 using Pipaslot.Mediator.Authorization.Formatting;
+using System;
 using System.Text.Json.Serialization;
 
 namespace Pipaslot.Mediator.Authorization;
@@ -11,8 +12,9 @@ namespace Pipaslot.Mediator.Authorization;
 /// <remarks>
 /// <para>
 /// A permit is only the result. Compose the rules as usual with <see cref="Rule"/>, <see cref="RuleSet"/> or any <see cref="IPolicy"/>,
-/// and evaluate them on the server with <see cref="PermitExtensions.ToPermit(INodeFormatter, RuleSet)"/>: the outcome is reduced
-/// the same way the pipeline does it, and the reason is produced by the registered <see cref="INodeFormatter"/>.
+/// and evaluate them on the server with <see cref="PermitExtensions.ToPermit(RuleSet, INodeFormatter?)"/> or
+/// <see cref="PermitExtensions.ToPermit(IPolicy, IServiceProvider, System.Threading.CancellationToken)"/>: the outcome is reduced
+/// the same way the pipeline does it, and the reason is produced by an <see cref="INodeFormatter"/>.
 /// Return the same rules from <see cref="IHandlerAuthorization{TAction}"/> of the action handler, so that the button and
 /// the handler share one definition. A permit in the UI is only a hint, the pipeline enforces the policy.
 /// </para>
@@ -23,14 +25,14 @@ namespace Pipaslot.Mediator.Authorization;
 /// <see cref="MediatorExtensions.Authorize"/> instead and convert its result with <see cref="AuthorizeRequestResponse.ToPermit"/>.
 /// </para>
 /// <para>
-/// It is a value type, so <c>default(Permit)</c> is <see cref="PermitStatus.Unavailable"/> with an empty reason:
+/// It is a value type, so <c>default(Permit)</c> is <see cref="AccessType.Unavailable"/> with an empty reason:
 /// a DTO property that the handler forgets to set hides the element instead of enabling it.
 /// </para>
 /// </remarks>
 /// <example>
 /// <code>
-/// // Server, in the query handler with INodeFormatter injected
-/// dto.CanAssign = formatter.ToPermit(TicketRules.Assign(ticket, user));
+/// // Server, in the query handler. TicketRules.Assign returns a RuleSet, the same one the command handler returns from Authorize.
+/// dto.CanAssign = TicketRules.Assign(ticket, user).ToPermit();
 ///
 /// // Razor
 /// @if (dto.CanAssign.IsAvailable)
@@ -41,72 +43,69 @@ namespace Pipaslot.Mediator.Authorization;
 /// </example>
 public readonly record struct Permit
 {
-    private readonly string? _reason;
+    // Null stands for Unavailable, so that default(Permit) and an explicitly unavailable permit are the same value
+    private readonly AccessType? _access;
 
     /// <summary>
-    /// Creates a permit with the given status and reason. On the server, prefer <see cref="PermitExtensions.ToPermit(INodeFormatter, RuleSet)"/>,
+    /// Creates a permit with the given access and reason. On the server, prefer <see cref="PermitExtensions.ToPermit(RuleSet, INodeFormatter?)"/>,
     /// which evaluates rules and formats the reason.
     /// </summary>
-    public Permit(PermitStatus status, string? reason = null)
+    public Permit(AccessType access, string? reason = null)
     {
-        Status = status;
-        _reason = string.IsNullOrEmpty(reason) ? null : reason;
+        Access = access;
+        Reason = reason!;
     }
 
     /// <summary>
-    /// Result of the evaluation. <see cref="PermitStatus.Unavailable"/> for <c>default(Permit)</c>.
+    /// Result of the evaluation. <see cref="AccessType.Unavailable"/> for <c>default(Permit)</c>.
     /// </summary>
-    public PermitStatus Status { get; init; }
+    public AccessType Access
+    {
+        get => _access ?? AccessType.Unavailable;
+        init => _access = value == AccessType.Unavailable ? null : value;
+    }
 
     /// <summary>
     /// Explanation displayed to the user, typically why the action is disabled. Never null, empty when there is no reason.
     /// </summary>
-    /// <remarks>An empty value is stored as null, so that a permit without a reason equals <c>default(Permit)</c> of the same status.</remarks>
     public string Reason
     {
-        get => _reason ?? string.Empty;
-        init => _reason = string.IsNullOrEmpty(value) ? null : value;
+        get => field ?? string.Empty;
+        init => field = string.IsNullOrEmpty(value) ? null : value;
     }
 
     /// <summary>
     /// The element is rendered. It still can be disabled, see <see cref="IsEnabled"/>.
     /// </summary>
     [JsonIgnore]
-    public bool IsAvailable => Status != PermitStatus.Unavailable;
+    public bool IsAvailable => Access != AccessType.Unavailable;
 
     /// <summary>
     /// The element is not rendered at all.
     /// </summary>
     [JsonIgnore]
-    public bool IsUnavailable => Status == PermitStatus.Unavailable;
+    public bool IsUnavailable => Access == AccessType.Unavailable;
 
     /// <summary>
     /// The element is rendered and the user can use it.
     /// </summary>
     [JsonIgnore]
-    public bool IsEnabled => Status == PermitStatus.Enabled;
+    public bool IsEnabled => Access == AccessType.Allow;
 
     /// <summary>
-    /// The user can not use the element, either because it is disabled or unavailable. Opposite of <see cref="IsEnabled"/>,
+    /// The user can not use the element, either because it is denied or unavailable. Opposite of <see cref="IsEnabled"/>,
     /// meant for the <c>disabled</c> HTML attribute.
     /// </summary>
     [JsonIgnore]
-    public bool IsDisabled => Status != PermitStatus.Enabled;
+    public bool IsDisabled => Access != AccessType.Allow;
 
     /// <summary>
-    /// Turns a disabled permit into an unavailable one, for places that hide an element instead of disabling it.
+    /// Turns a denied permit into an unavailable one, for places that hide an element instead of disabling it.
     /// </summary>
-    public Permit HideWhenDisabled() => Status == PermitStatus.Disabled ? this with { Status = PermitStatus.Unavailable } : this;
+    public Permit HideWhenDisabled() => Access == AccessType.Deny ? this with { Access = AccessType.Unavailable } : this;
 
     /// <summary>
-    /// Turns an unavailable permit into a disabled one, for places that keep every element rendered, e.g. a toolbar with a fixed layout.
+    /// Turns an unavailable permit into a denied one, for places that keep every element rendered, e.g. a toolbar with a fixed layout.
     /// </summary>
-    public Permit ShowWhenUnavailable() => Status == PermitStatus.Unavailable ? this with { Status = PermitStatus.Disabled } : this;
-
-    internal static PermitStatus ToStatus(RuleOutcome outcome) => outcome.ToAccessType() switch
-    {
-        AccessType.Allow => PermitStatus.Enabled,
-        AccessType.Deny => PermitStatus.Disabled,
-        _ => PermitStatus.Unavailable
-    };
+    public Permit ShowWhenUnavailable() => Access == AccessType.Unavailable ? this with { Access = AccessType.Deny } : this;
 }
