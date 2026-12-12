@@ -8,7 +8,7 @@
         <!-- Pin to the same Microsoft.CodeAnalysis version the analyzer project builds against - the testing package
              otherwise pulls in an old floor version, see the "Resolve version conflicts" note in
              https://github.com/dotnet/roslyn-sdk/tree/main/src/Microsoft.CodeAnalysis.Testing#readme -->
-        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.9.0" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.8.0" />
         <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" Version="1.1.4" />
         <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.CodeFix.Testing" Version="1.1.4" />
         <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.13" />
