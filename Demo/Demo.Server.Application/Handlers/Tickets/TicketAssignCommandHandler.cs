@@ -9,10 +9,7 @@ namespace Demo.Server.Application.Handlers.Tickets;
 internal class TicketAssignCommandHandler(TicketStore store, IClaimPrincipalAccessor user)
     : IMessageHandler<TicketAssignCommand>, IHandlerAuthorization<TicketAssignCommand>
 {
-    public IPolicy Authorize(TicketAssignCommand action) => TicketPolicies.Access(store, user, action.TicketId, ticket =>
-    [
-        TicketPolicies.Assign(ticket, user.IsStaff()).ToRule()
-    ]);
+    public IPolicy Authorize(TicketAssignCommand action) => TicketPolicies.Access(store, user, action.TicketId, ticket => TicketPolicies.Assign(ticket, user));
 
     public Task Handle(TicketAssignCommand action, CancellationToken cancellationToken)
     {

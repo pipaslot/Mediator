@@ -10,11 +10,7 @@ namespace Demo.Server.Application.Handlers.Tickets;
 internal class TicketEscalateCommandHandler(TicketStore store, IClaimPrincipalAccessor user, TicketEscalationService escalation, INotificationProvider notifications)
     : IMessageHandler<TicketEscalateCommand>, IHandlerAuthorization<TicketEscalateCommand>
 {
-    public IPolicy Authorize(TicketEscalateCommand action) => TicketPolicies.Access(store, user, action.TicketId, ticket =>
-    [
-        Rule.UnavailableIf(ticket.Status == TicketStatus.Closed, "Closed tickets can not be escalated."),
-        Rule.DenyOrAllow(!user.IsStaff(), "Only the staff can escalate a ticket.")
-    ]);
+    public IPolicy Authorize(TicketEscalateCommand action) => TicketPolicies.Access(store, user, action.TicketId, ticket => TicketPolicies.Escalate(ticket, user));
 
     public async Task Handle(TicketEscalateCommand action, CancellationToken cancellationToken)
     {

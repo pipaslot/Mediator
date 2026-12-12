@@ -35,16 +35,33 @@ internal static class TicketPolicies
     }
 
     /// <summary>
-    /// Whether the user can assign the ticket to himself. Shared by <see cref="TicketAssignCommandHandler"/>, which enforces it,
-    /// and <see cref="TicketQueueQueryHandler"/>, which sends it to the button, so both follow the same rules.
+    /// Rules for assigning the ticket. Enforced by <see cref="TicketAssignCommandHandler"/> and sent to the buttons as a permit,
+    /// so the button and the command follow one definition.
     /// </summary>
-    public static Permit Assign(TicketListItemDto ticket, bool isStaff)
-    {
-        var isOpen = ticket.Status != TicketStatus.Closed;
-        return Permit.EnabledOrUnavailable(isOpen, "The ticket is closed.")
-               & Permit.EnabledOrUnavailable(!isOpen || ticket.AssignedTo is null, $"The ticket is already assigned to {ticket.AssignedTo}.")
-               & Permit.EnabledOrDisabled(isStaff, "Only agents and admins can assign tickets.");
-    }
+    public static Rule[] Assign(TicketListItemDto ticket, IClaimPrincipalAccessor user) =>
+    [
+        Rule.UnavailableIf(ticket.Status == TicketStatus.Closed, "The ticket is closed."),
+        Rule.UnavailableIf(ticket.Status != TicketStatus.Closed && ticket.AssignedTo is not null, $"The ticket is already assigned to {ticket.AssignedTo}."),
+        Rule.DenyOrAllow(!user.IsStaff(), "Only agents and admins can assign tickets.")
+    ];
+
+    /// <summary>
+    /// Rules for closing the ticket, see <see cref="Assign"/>
+    /// </summary>
+    public static Rule[] Close(TicketListItemDto ticket, IClaimPrincipalAccessor user) =>
+    [
+        Rule.UnavailableIf(ticket.Status == TicketStatus.Closed, "The ticket is already closed."),
+        Rule.DenyOrAllow(!user.IsAdmin() && ticket.AssignedTo != user.UserName(), "Only the assigned agent or an admin can close the ticket.")
+    ];
+
+    /// <summary>
+    /// Rules for escalating the ticket, see <see cref="Assign"/>
+    /// </summary>
+    public static Rule[] Escalate(TicketListItemDto ticket, IClaimPrincipalAccessor user) =>
+    [
+        Rule.UnavailableIf(ticket.Status == TicketStatus.Closed, "Closed tickets can not be escalated."),
+        Rule.DenyOrAllow(!user.IsStaff(), "Only the staff can escalate a ticket.")
+    ];
 
     /// <summary>
     /// Tickets the user can see: all of them for the staff, own ones for a customer

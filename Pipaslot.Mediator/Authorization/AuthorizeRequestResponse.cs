@@ -48,8 +48,8 @@ public class AuthorizeRequestResponse
     /// </summary>
     public Permit ToPermit() => Access switch
     {
-        AccessType.Allow => Permit.Enabled(Reason),
-        AccessType.Deny => Permit.Disabled(Reason),
-        _ => Permit.Unavailable(Reason)
+        AccessType.Allow => new Permit(PermitStatus.Enabled, Reason),
+        AccessType.Deny => new Permit(PermitStatus.Disabled, Reason),
+        _ => new Permit(PermitStatus.Unavailable, Reason)
     };
 }

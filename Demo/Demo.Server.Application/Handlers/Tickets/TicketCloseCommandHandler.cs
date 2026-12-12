@@ -10,11 +10,7 @@ namespace Demo.Server.Application.Handlers.Tickets;
 internal class TicketCloseCommandHandler(TicketStore store, IClaimPrincipalAccessor user, ICustomerNotifier customerNotifier, INotificationProvider notifications)
     : IMessageHandler<TicketCloseCommand>, IHandlerAuthorization<TicketCloseCommand>
 {
-    public IPolicy Authorize(TicketCloseCommand action) => TicketPolicies.Access(store, user, action.TicketId, ticket =>
-    [
-        Rule.UnavailableIf(ticket.Status == TicketStatus.Closed, "The ticket is already closed."),
-        Rule.DenyOrAllow(!user.IsAdmin() && ticket.AssignedTo != user.UserName(), "Only the assigned agent or an admin can close the ticket.")
-    ]);
+    public IPolicy Authorize(TicketCloseCommand action) => TicketPolicies.Access(store, user, action.TicketId, ticket => TicketPolicies.Close(ticket, user));
 
     public async Task Handle(TicketCloseCommand action, CancellationToken cancellationToken)
     {
