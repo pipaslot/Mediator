@@ -6,7 +6,7 @@ using System.Text.Json.Serialization;
 namespace Pipaslot.Mediator.Authorization.Serialization;
 
 /// <summary>
-/// Writes a <see cref="RuleSet"/> simplified to the rules that decided the outcome (see <see cref="RuleSet.Simplify"/>), without
+/// Writes a <see cref="RuleSet"/> simplified to the rules that decided the outcome (see <see cref="RuleSet.Simplify()"/>), without
 /// <see cref="Operator.Add"/> and without empty collections, so rules sent to the UI in result DTOs stay small. The outcome and the
 /// reason evaluated from the payload are the same as from the original set, the rules that did not apply are not sent.
 /// Reads both the compact and the full form.
