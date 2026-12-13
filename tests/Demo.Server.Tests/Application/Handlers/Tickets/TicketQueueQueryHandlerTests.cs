@@ -25,6 +25,18 @@ public class TicketQueueQueryHandlerTests(DemoTestHost host) : IClassFixture<Dem
     }
 
     [Fact]
+    public async Task Execute_NewTicket_CanAssignCarriesOnlyOneAllowingRule()
+    {
+        var ticketId = await CreateTicket();
+        await using var agent = host.CreateClient(Users.Agent);
+
+        var queue = await agent.Mediator.ExecuteUnhandled(new TicketQueueQuery());
+
+        var rule = Assert.Single(queue.Single(t => t.Id == ticketId).CanAssign!.RulesRecursive);
+        Assert.Equal(RuleOutcome.Allow, rule.Outcome);
+    }
+
+    [Fact]
     public async Task Execute_AssignedTicket_CanAssignIsUnavailableWithReason()
     {
         var ticketId = await CreateTicket();

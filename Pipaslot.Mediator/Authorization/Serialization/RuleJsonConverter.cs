@@ -40,11 +40,11 @@ internal sealed class RuleJsonConverter : JsonConverter<Rule>
             }
             else if (JsonNames.Is(property, OutcomeProperty))
             {
-                outcome = JsonSerializer.Deserialize<RuleOutcome>(ref reader, options);
+                outcome = JsonNames.ReadEnum<RuleOutcome>(ref reader);
             }
             else if (JsonNames.Is(property, ScopeProperty))
             {
-                scope = JsonSerializer.Deserialize<RuleScope>(ref reader, options);
+                scope = JsonNames.ReadEnum<RuleScope>(ref reader);
             }
             else
             {
@@ -70,14 +70,12 @@ internal sealed class RuleJsonConverter : JsonConverter<Rule>
 
         if (rule.Outcome != RuleOutcome.Deny)
         {
-            writer.WritePropertyName(JsonNames.Of(OutcomeProperty, options));
-            JsonSerializer.Serialize(writer, rule.Outcome, options);
+            writer.WriteString(JsonNames.Of(OutcomeProperty, options), rule.Outcome.ToString());
         }
 
         if (rule.Scope != RuleScope.State)
         {
-            writer.WritePropertyName(JsonNames.Of(ScopeProperty, options));
-            JsonSerializer.Serialize(writer, rule.Scope, options);
+            writer.WriteString(JsonNames.Of(ScopeProperty, options), rule.Scope.ToString());
         }
 
         writer.WriteEndObject();

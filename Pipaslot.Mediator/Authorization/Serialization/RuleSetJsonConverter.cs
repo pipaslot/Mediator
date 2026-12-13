@@ -31,7 +31,7 @@ internal sealed class RuleSetJsonConverter : JsonConverter<RuleSet>
             reader.Read();
             if (JsonNames.Is(property, OperatorProperty))
             {
-                @operator = JsonSerializer.Deserialize<Operator>(ref reader, options);
+                @operator = JsonNames.ReadEnum<Operator>(ref reader);
             }
             else if (JsonNames.Is(property, RulesProperty))
             {
@@ -58,8 +58,7 @@ internal sealed class RuleSetJsonConverter : JsonConverter<RuleSet>
         writer.WriteStartObject();
         if (set.Operator != Operator.Add)
         {
-            writer.WritePropertyName(JsonNames.Of(OperatorProperty, options));
-            JsonSerializer.Serialize(writer, set.Operator, options);
+            writer.WriteString(JsonNames.Of(OperatorProperty, options), set.Operator.ToString());
         }
 
         if (set.Rules.Count > 0)
@@ -84,4 +83,18 @@ internal static class JsonNames
 
     // Case-insensitive, so that a payload written with any naming policy is read back
     public static bool Is(string? json, string property) => string.Equals(json, property, StringComparison.OrdinalIgnoreCase);
+
+    // Enums are written as names, readable for anyone inspecting the payload; numbers are still accepted
+    public static TEnum ReadEnum<TEnum>(ref Utf8JsonReader reader) where TEnum : struct, Enum
+    {
+        if (reader.TokenType == JsonTokenType.Number)
+        {
+            return (TEnum)Enum.ToObject(typeof(TEnum), reader.GetInt32());
+        }
+
+        var text = reader.GetString();
+        return Enum.TryParse<TEnum>(text, true, out var value)
+            ? value
+            : throw new JsonException($"'{text}' is not a valid {typeof(TEnum).Name}.");
+    }
 }

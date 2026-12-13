@@ -118,7 +118,8 @@ public class RuleSet : IPolicy
 
     /// <summary>
     /// Copy containing only the rules that decided the outcome, e.g. to send the rules of a button to the UI without the ones that
-    /// do not apply. Evaluates to the same outcome and reason as the original.
+    /// do not apply. Nesting levels with a single child are removed and identical rules of one set are kept once.
+    /// Evaluates to the same outcome and reason as the original, except that a duplicated reason is listed once.
     /// </summary>
     /// <remarks>
     /// The dropped rules no longer count for <see cref="AuthorizeRequestResponse.IsIdentityStatic"/>: a set whose only
@@ -126,30 +127,55 @@ public class RuleSet : IPolicy
     /// </remarks>
     public RuleSet Simplify()
     {
-        return ToRuleSet(Reduce());
+        var (item, _) = Simplify(Reduce());
+        return item as RuleSet ?? new RuleSet((Rule)item);
     }
 
-    private static RuleSet ToRuleSet(IRecursiveNode node)
+    // Returns a Rule or a RuleSet with its outcome. A set with a single child of the same outcome is replaced by the child and
+    // identical rules of one set are kept once: neither changes the outcome, and the formatter skips such levels anyway.
+    private static (object Item, RuleOutcome Outcome) Simplify(IRecursiveNode node)
     {
         if (node is RuleNode ruleNode)
         {
-            return new RuleSet(ruleNode.Rule);
+            return (ruleNode.Rule, ruleNode.Outcome);
+        }
+
+        var children = new List<(object Item, RuleOutcome Outcome)>();
+        foreach (var child in node.Children)
+        {
+            var simplified = Simplify(child);
+            if (simplified.Item is Rule rule && children.Exists(c => c.Item is Rule other && IsSame(rule, other)))
+            {
+                continue;
+            }
+
+            children.Add(simplified);
+        }
+
+        if (children.Count == 1 && children[0].Outcome == node.Outcome)
+        {
+            return children[0];
         }
 
         var set = new RuleSet(node.Operator);
-        foreach (var child in node.Children)
+        foreach (var (item, _) in children)
         {
-            if (child is RuleNode rule)
+            if (item is Rule rule)
             {
-                set.Rules.Add(rule.Rule);
+                set.Rules.Add(rule);
             }
             else
             {
-                set.RuleSets.Add(ToRuleSet(child));
+                set.RuleSets.Add((RuleSet)item);
             }
         }
 
-        return set;
+        return (set, node.Outcome);
+    }
+
+    private static bool IsSame(Rule a, Rule b)
+    {
+        return a.Name == b.Name && a.Value == b.Value && a.Outcome == b.Outcome && a.Scope == b.Scope;
     }
 
     /// <summary>

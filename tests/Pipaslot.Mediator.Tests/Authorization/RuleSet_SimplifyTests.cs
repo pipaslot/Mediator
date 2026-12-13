@@ -22,7 +22,10 @@ public class RuleSet_SimplifyTests
         (Rule.Deny("Inner denied.") | Rule.Allow("Inner allowed.")) + Rule.UnavailableIf(false, "Hidden."),
         (Rule.Deny("First.") + Rule.Deny("Second.")) & (Rule.Allow("Third.") | Rule.Deny("Fourth.")),
         Rule.UnavailableIf(false, "Hidden.") + Rule.DenyIf(false, "Denied."),
-        new RuleSet(Operator.And)
+        new RuleSet(Operator.And),
+        StaffAssign(isStaff: true),
+        StaffAssign(isStaff: false),
+        new RuleSet(Operator.And, [new RuleSet(Operator.Add, [Rule.UnavailableIf(false, "Hidden.")])])
     };
 
     [Theory]
@@ -37,6 +40,16 @@ public class RuleSet_SimplifyTests
     }
 
     [Fact]
+    public void Simplify_NestedSetsWithSingleAllowedRule_CollapseToOneRule()
+    {
+        var simplified = StaffAssign(isStaff: true).Simplify();
+
+        var rule = Assert.Single(simplified.Rules);
+        Assert.Equal(RuleOutcome.Allow, rule.Outcome);
+        Assert.Empty(simplified.RuleSets);
+    }
+
+    [Fact]
     public void Simplify_RulesNotApplied_AreDropped()
     {
         var rules = Rule.UnavailableIf(false, "Hidden.") + Rule.DenyOrAllow(true, "Denied.");
@@ -45,5 +58,13 @@ public class RuleSet_SimplifyTests
 
         var rule = Assert.Single(simplified.RulesRecursive);
         Assert.Equal("Denied.", rule.Value);
+    }
+
+    // Same shape as an action rule set built on a shared ownership rule: nested Add sets with rules that do not apply
+    private static RuleSet StaffAssign(bool isStaff)
+    {
+        RuleSet view = Rule.DenyOrAllow(!isStaff, "Belongs to another customer.");
+        var policy = new RuleSet(Operator.Add, [new RuleSet(Operator.Add, [view + Rule.UnavailableIf(false, "Closed.")])]);
+        return policy + Rule.UnavailableIf(false, "Assigned.") + Rule.DenyOrAllow(!isStaff, "Only agents.");
     }
 }

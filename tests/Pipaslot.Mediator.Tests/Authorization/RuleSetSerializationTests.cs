@@ -48,13 +48,13 @@ public class RuleSetSerializationTests
     }
 
     [Fact]
-    public void RuleSet_Serialize_OmitsDefaultValuesAndEmptyCollections()
+    public void RuleSet_Serialize_OmitsDefaultValuesAndWritesEnumsAsNames()
     {
         var root = new RuleSet(Rule.Deny("Denied."), Rule.Allow());
 
         var json = JsonSerializer.Serialize(root);
 
-        Assert.Equal("{\"Rules\":[{\"Value\":\"Denied.\"},{\"Outcome\":1}]}", json);
+        Assert.Equal("{\"Rules\":[{\"Value\":\"Denied.\"},{\"Outcome\":\"Allow\"}]}", json);
     }
 
     [Fact]
