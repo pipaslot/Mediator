@@ -33,7 +33,7 @@ public class RuleSet : IPolicy
     /// <summary>
     /// How the outcomes of <see cref="Rules"/> and <see cref="RuleSets"/> are combined into the outcome of this set.
     /// </summary>
-    public Operator Operator { get; }
+    public Operator Operator { get; init; }
 
     /// <summary>
     /// Rules evaluated directly by this set.

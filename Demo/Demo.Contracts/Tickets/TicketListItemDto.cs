@@ -4,7 +4,7 @@ public record TicketListItemDto(int Id, string Title, string Owner, string? Assi
 {
     /// <summary>
     /// Whether the current user can assign the ticket to himself. Filled only by <see cref="TicketQueueQuery"/>, whose page offers the action in each row.
-    /// Left unset (<see cref="Permit"/> defaults to unavailable) the button stays hidden.
+    /// Left unset (null evaluates as unavailable) the button stays hidden.
     /// </summary>
-    public Permit CanAssign { get; init; }
+    public RuleSet? CanAssign { get; init; }
 }

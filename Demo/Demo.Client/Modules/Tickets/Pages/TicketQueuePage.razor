@@ -1,5 +1,7 @@
 @page "/queue"
 @attribute [Authorize]
+@using Pipaslot.Mediator.Authorization.Formatting
+@inject INodeFormatter Formatter
 
 @* No role here on purpose: the authorization of the mediator action protects the data and explains the refusal *@
 
@@ -24,11 +26,12 @@ else
 {
     <TicketTable Tickets="_tickets">
         <Actions Context="ticket">
-            @* The permit comes from the server with the row: unavailable hides the button, disabled explains why in the tooltip *@
-            @if (ticket.CanAssign.IsAvailable)
+            @* The rules come from the server with the row and are evaluated here: unavailable hides the button, denied explains why in the tooltip *@
+            @{ var canAssign = Formatter.Evaluate(ticket.CanAssign); }
+            @if (canAssign.IsAvailable)
             {
                 <button type="button" class="btn btn-outline-primary btn-sm" data-testid="assign"
-                        disabled="@ticket.CanAssign.IsDisabled" title="@ticket.CanAssign.Reason"
+                        disabled="@(!canAssign.IsAllowed)" title="@canAssign.Reason"
                         @onclick="() => Assign(ticket.Id)">Assign to me</button>
             }
         </Actions>

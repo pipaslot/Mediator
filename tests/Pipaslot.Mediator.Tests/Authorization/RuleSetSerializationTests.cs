@@ -33,6 +33,20 @@ public class RuleSetSerializationTests
         AssertRuleSetEqual(root, clone);
     }
 
+    [Fact]
+    public void RuleSet_RoundtripWithIgnoreReadOnlyProperties_RestoresEntireState()
+    {
+        var options = new JsonSerializerOptions { IgnoreReadOnlyProperties = true };
+        var root = new RuleSet(Operator.And, [
+            new Rule(name: "Role", value: "Admin", outcome: RuleOutcome.Allow, scope: RuleScope.Identity),
+            new Rule(name: "Claim", value: "CanEdit", outcome: RuleOutcome.Unavailable, scope: RuleScope.State)
+        ]);
+
+        var clone = JsonSerializer.Deserialize<RuleSet>(JsonSerializer.Serialize(root, options), options)!;
+
+        AssertRuleSetEqual(root, clone);
+    }
+
     private static void AssertRuleSetEqual(RuleSet expected, RuleSet actual)
     {
         Assert.Equal(expected.Operator, actual.Operator);

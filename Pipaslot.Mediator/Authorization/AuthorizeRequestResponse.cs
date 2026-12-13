@@ -41,10 +41,4 @@ public class AuthorizeRequestResponse
     /// </summary>
     [JsonIgnore]
     public bool IsDisabled => Access is AccessType.Unavailable or AccessType.Deny;
-
-    /// <summary>
-    /// Converts the result to a <see cref="Permit"/>, so that a button authorized by <see cref="MediatorExtensions.Authorize"/>
-    /// can be bound the same way as one whose permit came in a result DTO.
-    /// </summary>
-    public Permit ToPermit() => new(Access, Reason);
 }

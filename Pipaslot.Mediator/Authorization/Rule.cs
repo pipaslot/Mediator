@@ -20,12 +20,12 @@ public class Rule : IPolicy
     /// Whether the outcome may change during the user's session; <see cref="AuthorizeRequestResponse.IsIdentityStatic"/> is
     /// true only when every rule has <see cref="RuleScope.Identity"/>.
     /// </summary>
-    public RuleScope Scope { get; }
+    public RuleScope Scope { get; init; }
 
     /// <summary>
     /// Outcome of this rule alone; the containing <see cref="RuleSet"/> combines it with its siblings.
     /// </summary>
-    public RuleOutcome Outcome { get; }
+    public RuleOutcome Outcome { get; init; }
 
     /// <summary>
     /// Default rule name if not specified. It is used in cases where the value should serve as a sentence or when we want to prevent additional formatting.
@@ -35,13 +35,13 @@ public class Rule : IPolicy
     /// <summary>
     /// Name can be used also as kind like Authentication, Claim, Role or any custom name.
     /// </summary>
-    public string Name { get; }
+    public string Name { get; init; }
 
     /// <summary>
     /// Represents subject of the validation depending on the rule name. 
     /// It can contain name of role or claim required for the operation.
     /// </summary>
-    public string Value { get; }
+    public string Value { get; init; }
 
     internal Rule(RuleOutcome outcome, string value) : this(DefaultName, value, outcome)
     {

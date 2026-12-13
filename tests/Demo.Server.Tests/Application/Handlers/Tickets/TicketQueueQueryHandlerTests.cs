@@ -2,24 +2,26 @@ using Demo.Contracts.Tickets;
 using Demo.Server.Tests.TestInfrastructure;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Authorization;
+using Pipaslot.Mediator.Authorization.Formatting;
 
 namespace Demo.Server.Tests.Application.Handlers.Tickets;
 
 /// <summary>
-/// An agent reads the queue over HTTP. Each row carries the permit for the assign button, computed by the same rules that
+/// An agent reads the queue over HTTP. Each row carries the rules of the assign button, the same rules that
 /// <c>TicketAssignCommandHandler</c> enforces, so the button and the command agree without a call per row.
 /// </summary>
 public class TicketQueueQueryHandlerTests(DemoTestHost host) : IClassFixture<DemoTestHost>
 {
     [Fact]
-    public async Task Execute_NewTicket_CanAssignIsEnabled()
+    public async Task Execute_NewTicket_CanAssignIsAllowed()
     {
         var ticketId = await CreateTicket();
         await using var agent = host.CreateClient(Users.Agent);
 
         var queue = await agent.Mediator.ExecuteUnhandled(new TicketQueueQuery());
 
-        Assert.Equal(AccessType.Allow, queue.Single(t => t.Id == ticketId).CanAssign.Access);
+        var canAssign = new DefaultNodeFormatter().Evaluate(queue.Single(t => t.Id == ticketId).CanAssign);
+        Assert.Equal(AccessType.Allow, canAssign.Access);
     }
 
     [Fact]
@@ -31,9 +33,9 @@ public class TicketQueueQueryHandlerTests(DemoTestHost host) : IClassFixture<Dem
 
         var queue = await agent.Mediator.ExecuteUnhandled(new TicketQueueQuery());
 
-        var permit = queue.Single(t => t.Id == ticketId).CanAssign;
-        Assert.Equal(AccessType.Unavailable, permit.Access);
-        Assert.Contains("already assigned", permit.Reason);
+        var canAssign = new DefaultNodeFormatter().Evaluate(queue.Single(t => t.Id == ticketId).CanAssign);
+        Assert.Equal(AccessType.Unavailable, canAssign.Access);
+        Assert.Contains("already assigned", canAssign.Reason);
     }
 
     private async Task<int> CreateTicket()

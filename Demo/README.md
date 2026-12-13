@@ -108,8 +108,8 @@ One type per file, and the file is named after the type. An action and its handl
 
 ## Tips
 
-### Buttons enabled by permits from the server
-The ticket detail and the agent queue render their action buttons from `Permit` properties of the result DTO (`TicketDetailDto.CanAssign`, `CanClose`, `CanEscalate`, `TicketListItemDto.CanAssign`), so the page needs one call for the data and all its buttons. The rules of each action are defined once in `TicketPolicies` (`Assign`, `Close`, `Escalate`): the query handler evaluates them into permits with `ToPermit()`, the command handler returns them from `Authorize`. The comment form shows the other way, `Mediator.Authorize(...).ToPermit()`, for an action that has its own model and no DTO to travel with.
+### Buttons enabled by rules sent with the data
+The ticket detail and the agent queue render their action buttons from `RuleSet` properties of the result DTO (`TicketDetailDto.CanAssign`, `CanClose`, `CanEscalate`, `TicketListItemDto.CanAssign`), so the page needs one call for the data and all its buttons. The rules of each action are defined once in `TicketPolicies` (`Assign`, `Close`, `Escalate`): the query handler puts them into the DTO, the command handler returns them from `Authorize`, and the page evaluates them with `INodeFormatter.Evaluate`, getting the same `AuthorizeRequestResponse` as from `Mediator.Authorize`. The comment form shows the other way, `Mediator.Authorize`, for an action that has its own model and no DTO to travel with.
 
 ## End-to-end tests
 

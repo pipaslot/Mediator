@@ -8,11 +8,11 @@ public record TicketDetailDto(
     TicketAuditEntryDto[] History)
 {
     /// <summary>Whether the current user can assign the ticket to himself</summary>
-    public Permit CanAssign { get; init; }
+    public RuleSet? CanAssign { get; init; }
 
     /// <summary>Whether the current user can close the ticket</summary>
-    public Permit CanClose { get; init; }
+    public RuleSet? CanClose { get; init; }
 
     /// <summary>Whether the current user can escalate the ticket to the vendor</summary>
-    public Permit CanEscalate { get; init; }
+    public RuleSet? CanEscalate { get; init; }
 }

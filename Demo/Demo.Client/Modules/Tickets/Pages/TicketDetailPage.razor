@@ -1,5 +1,7 @@
 @page "/tickets/{Id:int}"
 @attribute [Authorize]
+@using Pipaslot.Mediator.Authorization.Formatting
+@inject INodeFormatter Formatter
 @using Pipaslot.Mediator.Authorization
 @using Pipaslot.Mediator.Http
 @using Microsoft.Extensions.Logging
@@ -23,9 +25,9 @@
     <p data-testid="ticket-description">@detail.Description</p>
 
     <div class="d-flex flex-wrap gap-3 mb-3">
-        @ActionButton("assign", "Assign to me", detail.CanAssign, () => Run(new TicketAssignCommand(Id)))
-        @ActionButton("close", "Close ticket", detail.CanClose, () => Run(new TicketCloseCommand(Id)))
-        @ActionButton("escalate", "Escalate to vendor", detail.CanEscalate, Escalate)
+        @ActionButton("assign", "Assign to me", _assign, () => Run(new TicketAssignCommand(Id)))
+        @ActionButton("close", "Close ticket", _close, () => Run(new TicketCloseCommand(Id)))
+        @ActionButton("escalate", "Escalate to vendor", _escalate, Escalate)
     </div>
 
     @if (detail.Attachments.Length > 0)
@@ -68,7 +70,7 @@
         }
     </ul>
 
-    <MediatorForm Model="_comment" Send="AddComment" OnSuccess="CommentAdded" Disabled="@(_busy || _addComment.IsDisabled)">
+    <MediatorForm Model="_comment" Send="AddComment" OnSuccess="CommentAdded" Disabled="@(_busy || _addComment?.IsAllowed != true)">
         <InputTextArea class="form-control" rows="2" placeholder="Add a comment" data-testid="comment-text" @bind-Value="_comment.Text"/>
         <ValidationMessage For="() => _comment.Text"/>
         @* A new key resets the input after a comment was added *@
@@ -100,7 +102,10 @@ else if (_error is null)
 
 @code {
     private TicketDetailDto? _detail;
-    private Permit _addComment;
+    private AuthorizeRequestResponse? _assign;
+    private AuthorizeRequestResponse? _close;
+    private AuthorizeRequestResponse? _escalate;
+    private AuthorizeRequestResponse? _addComment;
     private TicketCommentAddDto _comment = new();
     private IReadOnlyList<IBrowserFile> _commentFiles = [];
     private string? _commentFilesError;
@@ -128,8 +133,13 @@ else if (_error is null)
         }
 
         // The server decides what the user can do now and the same rules are enforced when the command is sent.
-        // The permits of the buttons came with the detail. The comment form asks separately, it authorizes a command with its own model.
-        _addComment = (await Mediator.Authorize(new TicketCommentAddCommand(Id, new TicketCommentAddDto()))).ToPermit();
+        // The rules of the buttons came with the detail and are evaluated here, the same way Mediator.Authorize does it on the server.
+        // The comment form asks separately, it authorizes a command with its own model.
+        var detail = response.Result;
+        _assign = Formatter.Evaluate(detail.CanAssign);
+        _close = Formatter.Evaluate(detail.CanClose);
+        _escalate = Formatter.Evaluate(detail.CanEscalate);
+        _addComment = await Mediator.Authorize(new TicketCommentAddCommand(Id, new TicketCommentAddDto()));
         _detail = response.Result;
     }
 
@@ -213,20 +223,20 @@ else if (_error is null)
         await Load();
     }
 
-    private RenderFragment ActionButton(string testId, string text, Permit permit, Func<Task> onClick) => __builder =>
+    private RenderFragment ActionButton(string testId, string text, AuthorizeRequestResponse? access, Func<Task> onClick) => __builder =>
     {
         <div>
             <button type="button" class="btn btn-outline-primary" data-testid="@testId"
-                    disabled="@(_busy || permit.IsDisabled)" @onclick="onClick">@text</button>
-            @Reason(testId, permit)
+                    disabled="@(_busy || access?.IsAllowed != true)" @onclick="onClick">@text</button>
+            @Reason(testId, access)
         </div>
     };
 
-    private RenderFragment Reason(string testId, Permit permit) => __builder =>
+    private RenderFragment Reason(string testId, AuthorizeRequestResponse? access) => __builder =>
     {
-        if (permit.IsDisabled)
+        if (access is { IsAllowed: false })
         {
-            <div class="small text-muted" data-testid="@($"{testId}-reason")">@permit.Reason</div>
+            <div class="small text-muted" data-testid="@($"{testId}-reason")">@access.Reason</div>
         }
     };
 

@@ -2,6 +2,7 @@ using Demo.Contracts.Tickets;
 using Demo.Server.Tests.TestInfrastructure;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Authorization;
+using Pipaslot.Mediator.Authorization.Formatting;
 
 namespace Demo.Server.Tests.Application.Handlers.Tickets;
 
@@ -13,15 +14,16 @@ namespace Demo.Server.Tests.Application.Handlers.Tickets;
 public class TicketDetailQueryHandlerTests(DemoTestHost host) : IClassFixture<DemoTestHost>
 {
     [Fact]
-    public async Task Execute_CustomerOwnTicket_CanAssignIsDisabledWithReason()
+    public async Task Execute_CustomerOwnTicket_CanAssignIsDeniedWithReason()
     {
         await using var client = host.CreateClient(Users.Customer);
         var ticketId = await client.CreateTicket();
 
         var detail = await client.Mediator.ExecuteUnhandled(new TicketDetailQuery(ticketId));
 
-        Assert.Equal(AccessType.Deny, detail.CanAssign.Access);
-        Assert.Contains("Only agents and admins can assign tickets.", detail.CanAssign.Reason);
+        var canAssign = new DefaultNodeFormatter().Evaluate(detail.CanAssign);
+        Assert.Equal(AccessType.Deny, canAssign.Access);
+        Assert.Contains("Only agents and admins can assign tickets.", canAssign.Reason);
     }
 
     [Fact]
