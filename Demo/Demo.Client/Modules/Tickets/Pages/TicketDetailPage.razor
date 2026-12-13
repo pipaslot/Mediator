@@ -1,7 +1,5 @@
 @page "/tickets/{Id:int}"
 @attribute [Authorize]
-@using Pipaslot.Mediator.Authorization.Formatting
-@inject INodeFormatter Formatter
 @using Pipaslot.Mediator.Authorization
 @using Pipaslot.Mediator.Http
 @using Microsoft.Extensions.Logging
@@ -135,10 +133,10 @@ else if (_error is null)
         // The server decides what the user can do now and the same rules are enforced when the command is sent.
         // The rules of the buttons came with the detail and are evaluated here, the same way Mediator.Authorize does it on the server.
         var detail = response.Result;
-        _assign = Formatter.Evaluate(detail.CanAssign);
-        _close = Formatter.Evaluate(detail.CanClose);
-        _escalate = Formatter.Evaluate(detail.CanEscalate);
-        _addComment = Formatter.Evaluate(detail.CanAddComment);
+        _assign = NodeFormatter.Evaluate(detail.CanAssign);
+        _close = NodeFormatter.Evaluate(detail.CanClose);
+        _escalate = NodeFormatter.Evaluate(detail.CanEscalate);
+        _addComment = NodeFormatter.Evaluate(detail.CanAddComment);
         _detail = response.Result;
     }
 
