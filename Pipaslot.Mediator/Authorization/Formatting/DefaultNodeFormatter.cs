@@ -41,8 +41,15 @@ public class DefaultNodeFormatter : INodeFormatter
     /// </summary>
     public virtual string Format(IRecursiveNode node)
     {
-        var formated = ConvertRecursive(node);
-        return FormatMessagePrefix(node.Outcome) + formated.Reason.Trim();
+        return FormatMessagePrefix(node.Outcome) + FormatReason(node);
+    }
+
+    /// <summary>
+    /// Renders <paramref name="node"/> and its descendants to the trimmed reason, without the prefix added by <see cref="Format"/>.
+    /// </summary>
+    public virtual string FormatReason(IRecursiveNode node)
+    {
+        return ConvertRecursive(node).Reason.Trim();
     }
 
     /// <summary>

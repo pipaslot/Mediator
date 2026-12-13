@@ -8,8 +8,9 @@ namespace Pipaslot.Mediator.Authorization.Formatting;
 public static class NodeFormatterExtensions
 {
     /// <summary>
-    /// Reduces the rules the same way the authorization pipeline does and formats the reason. The same evaluation as
-    /// <see cref="MediatorExtensions.Authorize"/>, without a call to the server.
+    /// Reduces the rules the same way the authorization pipeline does and formats the reason with <see cref="INodeFormatter.FormatReason"/>,
+    /// i.e. without the introductory text used in exception messages. The same evaluation as <see cref="MediatorExtensions.Authorize"/>,
+    /// without a call to the server.
     /// </summary>
     /// <remarks>
     /// Meant for rules sent to the UI as a property of a result DTO (e.g. <c>RuleSet CanAssign</c> of a detail), so that a page with
@@ -21,6 +22,11 @@ public static class NodeFormatterExtensions
     /// </remarks>
     public static AuthorizeRequestResponse Evaluate(this INodeFormatter formatter, RuleSet? rules)
     {
+        return Evaluate(formatter, rules, withPrefix: false);
+    }
+
+    internal static AuthorizeRequestResponse Evaluate(INodeFormatter formatter, RuleSet? rules, bool withPrefix)
+    {
         if (rules is null)
         {
             return new AuthorizeRequestResponse { Access = AccessType.Unavailable };
@@ -30,7 +36,7 @@ public static class NodeFormatterExtensions
         return new AuthorizeRequestResponse
         {
             Access = rootNode.Outcome.ToAccessType(),
-            Reason = formatter.Format(rootNode),
+            Reason = withPrefix ? formatter.Format(rootNode) : formatter.FormatReason(rootNode),
             IsIdentityStatic = rules.RulesRecursive.All(r => r.Scope == RuleScope.Identity)
         };
     }

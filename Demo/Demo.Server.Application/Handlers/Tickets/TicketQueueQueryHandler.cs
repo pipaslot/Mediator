@@ -12,7 +12,7 @@ internal class TicketQueueQueryHandler(TicketStore store, IClaimPrincipalAccesso
         // The rules travel with the data: one call for the whole page instead of Mediator.Authorize per row
         var tickets = store.ListAll()
             .Where(t => t.Status != TicketStatus.Closed)
-            .Select(t => t with { CanAssign = TicketPolicies.Assign(t, user) })
+            .Select(t => t with { CanAssign = TicketPolicies.Assign(t, user).Simplify() })
             .ToArray();
         return Task.FromResult(tickets);
     }

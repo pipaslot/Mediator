@@ -40,13 +40,19 @@ public class NodeFormatterExtensionsTests
     }
 
     [Fact]
-    public void Evaluate_DeniedRule_ReasonIsFormattedByFormatter()
+    public void Evaluate_DeniedRule_ReasonHasNoPrefix()
     {
-        RuleSet rules = Rule.Deny("Denied.");
+        var result = _formatter.Evaluate(Rule.Deny("Denied."));
 
-        var result = _formatter.Evaluate(rules);
+        Assert.Equal("Denied.", result.Reason);
+    }
 
-        Assert.Equal(_formatter.Format(rules.Reduce()), result.Reason);
+    [Fact]
+    public void Evaluate_FormatterWithoutFormatReason_FallsBackToFormat()
+    {
+        var result = new FormatOnlyFormatter().Evaluate(Rule.Deny("Denied."));
+
+        Assert.Equal("Formatted", result.Reason);
     }
 
     [Theory]
@@ -57,5 +63,10 @@ public class NodeFormatterExtensionsTests
         var result = _formatter.Evaluate(new Rule("Name", "Value", RuleOutcome.Allow, scope));
 
         Assert.Equal(expected, result.IsIdentityStatic);
+    }
+
+    private class FormatOnlyFormatter : INodeFormatter
+    {
+        public string Format(IRecursiveNode rootNode) => "Formatted";
     }
 }

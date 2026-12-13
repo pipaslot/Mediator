@@ -115,6 +115,42 @@ public class RuleSet : IPolicy
     }
 
     /// <summary>
+    /// Copy containing only the rules that decided the outcome, e.g. to send the rules of a button to the UI without the ones that
+    /// do not apply. Evaluates to the same outcome and reason as the original.
+    /// </summary>
+    /// <remarks>
+    /// The dropped rules no longer count for <see cref="AuthorizeRequestResponse.IsIdentityStatic"/>: a set whose only
+    /// <see cref="RuleScope.State"/> rule did not apply looks identity-static after simplification. Do not cache by it.
+    /// </remarks>
+    public RuleSet Simplify()
+    {
+        return ToRuleSet(Reduce());
+    }
+
+    private static RuleSet ToRuleSet(IRecursiveNode node)
+    {
+        if (node is RuleNode ruleNode)
+        {
+            return new RuleSet(ruleNode.Rule);
+        }
+
+        var set = new RuleSet(node.Operator);
+        foreach (var child in node.Children)
+        {
+            if (child is RuleNode rule)
+            {
+                set.Rules.Add(rule.Rule);
+            }
+            else
+            {
+                set.RuleSets.Add(ToRuleSet(child));
+            }
+        }
+
+        return set;
+    }
+
+    /// <summary>
     /// Collapses the tree to the branch responsible for the outcome, dropping everything that did not contribute to it.
     /// This is what the node formatters render into the reason shown to the user.
     /// </summary>

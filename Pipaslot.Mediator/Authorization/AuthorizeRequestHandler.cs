@@ -29,6 +29,7 @@ public class AuthorizeRequestHandler(IServiceProvider services, INodeFormatter f
         var handlerExecutor = services.GetHandlerExecutor(configurator.ReflectionCache, actionType);
         var handlers = handlerExecutor.GetHandlers(services);
         var policyResult = await PolicyResolver.GetPolicyRules(services, action.Action, handlers, cancellationToken).ConfigureAwait(false);
-        return formatter.Evaluate(policyResult);
+        // Keeps the full message for compatibility, UI evaluation via Evaluate() leaves the prefix out
+        return NodeFormatterExtensions.Evaluate(formatter, policyResult, withPrefix: true);
     }
 }

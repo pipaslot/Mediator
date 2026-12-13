@@ -15,4 +15,7 @@ public record TicketDetailDto(
 
     /// <summary>Whether the current user can escalate the ticket to the vendor</summary>
     public RuleSet? CanEscalate { get; init; }
+
+    /// <summary>Whether the current user can comment the ticket</summary>
+    public RuleSet? CanAddComment { get; init; }
 }

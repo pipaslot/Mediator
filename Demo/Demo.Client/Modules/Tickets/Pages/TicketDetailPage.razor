@@ -134,12 +134,11 @@ else if (_error is null)
 
         // The server decides what the user can do now and the same rules are enforced when the command is sent.
         // The rules of the buttons came with the detail and are evaluated here, the same way Mediator.Authorize does it on the server.
-        // The comment form asks separately, it authorizes a command with its own model.
         var detail = response.Result;
         _assign = Formatter.Evaluate(detail.CanAssign);
         _close = Formatter.Evaluate(detail.CanClose);
         _escalate = Formatter.Evaluate(detail.CanEscalate);
-        _addComment = await Mediator.Authorize(new TicketCommentAddCommand(Id, new TicketCommentAddDto()));
+        _addComment = Formatter.Evaluate(detail.CanAddComment);
         _detail = response.Result;
     }
 

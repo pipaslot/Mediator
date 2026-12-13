@@ -300,4 +300,15 @@ public class DefaultNodeFormatterTests
         var reason = sut.Format(node);
         Assert.Equal(expected, reason);
     }
+
+    [Fact]
+    public void FormatReason_DeniedRule_OmitsNegativePrefix()
+    {
+        var formatter = Create(clearNegativeMessages: false);
+        var node = new RuleSet(Rule.Deny("Denied.")).Reduce();
+
+        var reason = formatter.FormatReason(node);
+
+        Assert.Equal("Denied.", reason);
+    }
 }

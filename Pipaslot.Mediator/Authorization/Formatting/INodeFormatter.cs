@@ -12,4 +12,11 @@ public interface INodeFormatter
     /// The implementation has to be a recursive function looping through all the child node
     /// </summary>
     public string Format(IRecursiveNode rootNode);
+
+    /// <summary>
+    /// Only the reasons of the reduced nodes, without any introductory text that <see cref="Format"/> may add (e.g. the prefix of
+    /// <see cref="DefaultNodeFormatter"/>). Meant for short texts in the UI such as a tooltip of a disabled button,
+    /// see <see cref="NodeFormatterExtensions.Evaluate"/>. Falls back to <see cref="Format"/> for formatters that do not implement it.
+    /// </summary>
+    public string FormatReason(IRecursiveNode rootNode) => Format(rootNode);
 }

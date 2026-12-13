@@ -13,12 +13,14 @@ internal class TicketDetailQueryHandler(TicketStore store, IClaimPrincipalAccess
     public Task<TicketDetailDto> Handle(TicketDetailQuery action, CancellationToken cancellationToken)
     {
         var detail = store.GetDetail(action.TicketId);
-        // The access to the ticket is already authorized above, the DTO carries only the rules of each action
+        // Only the rules that decided are sent, the rest would just make the payload bigger
+        var ticket = detail.Ticket;
         return Task.FromResult(detail with
         {
-            CanAssign = TicketPolicies.Assign(detail.Ticket, user),
-            CanClose = TicketPolicies.Close(detail.Ticket, user),
-            CanEscalate = TicketPolicies.Escalate(detail.Ticket, user)
+            CanAssign = TicketPolicies.Assign(ticket, user).Simplify(),
+            CanClose = TicketPolicies.Close(ticket, user).Simplify(),
+            CanEscalate = TicketPolicies.Escalate(ticket, user).Simplify(),
+            CanAddComment = TicketPolicies.AddComment(ticket, user).Simplify()
         });
     }
 }
