@@ -22,11 +22,6 @@ public static class NodeFormatterExtensions
     /// </remarks>
     public static AuthorizeRequestResponse Evaluate(this INodeFormatter formatter, RuleSet? rules)
     {
-        return Evaluate(formatter, rules, withPrefix: false);
-    }
-
-    internal static AuthorizeRequestResponse Evaluate(INodeFormatter formatter, RuleSet? rules, bool withPrefix)
-    {
         if (rules is null)
         {
             return new AuthorizeRequestResponse { Access = AccessType.Unavailable };
@@ -36,7 +31,7 @@ public static class NodeFormatterExtensions
         return new AuthorizeRequestResponse
         {
             Access = rootNode.Outcome.ToAccessType(),
-            Reason = withPrefix ? formatter.Format(rootNode) : formatter.FormatReason(rootNode),
+            Reason = formatter.FormatReason(rootNode),
             IsIdentityStatic = rules.RulesRecursive.All(r => r.Scope == RuleScope.Identity)
         };
     }
