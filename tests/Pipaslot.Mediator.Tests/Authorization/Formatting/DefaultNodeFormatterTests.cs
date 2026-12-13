@@ -311,4 +311,33 @@ public class DefaultNodeFormatterTests
 
         Assert.Equal("Denied.", reason);
     }
+
+    [Theory]
+    [MemberData(nameof(PoliciesWithoutAppliedRule))]
+    public void FormatReason_NoRuleApplied_ReturnsNoRuleAppliedMessage(RuleSet rules)
+    {
+        var formatter = Create();
+
+        var reason = formatter.FormatReason(rules.Reduce());
+
+        Assert.Equal(formatter.NoRuleAppliedMessage, reason);
+    }
+
+    [Fact]
+    public void FormatReason_DeniedWithoutReason_StaysEmpty()
+    {
+        var formatter = Create();
+
+        var reason = formatter.FormatReason(new RuleSet(Rule.Deny()).Reduce());
+
+        Assert.Equal(string.Empty, reason);
+    }
+
+    public static TheoryData<RuleSet> PoliciesWithoutAppliedRule => new()
+    {
+        Rule.UnavailableIf(false, "Hidden.") + Rule.DenyIf(false, "Denied."),
+        Rule.UnavailableIf(false, "Hidden.") | Rule.DenyIf(false, "Denied."),
+        Rule.UnavailableIf(false, "Hidden.") & Rule.DenyIf(false, "Denied."),
+        new RuleSet(Operator.And)
+    };
 }
