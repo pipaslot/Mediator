@@ -122,13 +122,45 @@ public class RuleSet : IPolicy
     /// Evaluates to the same outcome and reason as the original, except that a duplicated reason is listed once.
     /// </summary>
     /// <remarks>
-    /// The dropped rules no longer count for <see cref="AuthorizeRequestResponse.IsIdentityStatic"/>: a set whose only
-    /// <see cref="RuleScope.State"/> rule did not apply looks identity-static after simplification. Do not cache by it.
+    /// <see cref="AuthorizeRequestResponse.IsIdentityStatic"/> is kept: when a dropped rule had <see cref="RuleScope.State"/> and all
+    /// kept ones have <see cref="RuleScope.Identity"/>, the first kept rule gets <see cref="RuleScope.State"/>.
     /// </remarks>
     internal RuleSet Simplify()
     {
         var (item, _) = Simplify(Reduce());
-        return item as RuleSet ?? new RuleSet((Rule)item);
+        var simplified = item as RuleSet ?? new RuleSet((Rule)item);
+        if (!IsIdentityOnly(this) && IsIdentityOnly(simplified))
+        {
+            // A dropped rule depended on the state. Keep that information, so the result is not taken as identity-static.
+            MarkStateDependent(simplified);
+        }
+
+        return simplified;
+    }
+
+    private static bool IsIdentityOnly(RuleSet set) => set.RulesRecursive.All(r => r.Scope == RuleScope.Identity);
+
+    private static void MarkStateDependent(RuleSet set)
+    {
+        if (ReplaceFirstRuleWithStateScope(set))
+        {
+            return;
+        }
+
+        // No rule left to carry the scope. An ignored rule changes neither the outcome nor the reason of a set without rules.
+        set.Rules.Add(new Rule(Rule.DefaultName, string.Empty, RuleOutcome.Ignored));
+    }
+
+    private static bool ReplaceFirstRuleWithStateScope(RuleSet set)
+    {
+        if (set.Rules.Count > 0)
+        {
+            var rule = set.Rules[0];
+            set.Rules[0] = new Rule(rule.Name, rule.Value, rule.Outcome);
+            return true;
+        }
+
+        return set.RuleSets.Any(ReplaceFirstRuleWithStateScope);
     }
 
     // Returns a Rule or a RuleSet with its outcome. A set with a single child of the same outcome is replaced by the child and

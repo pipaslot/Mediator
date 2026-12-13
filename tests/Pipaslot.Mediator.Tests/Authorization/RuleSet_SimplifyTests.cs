@@ -25,18 +25,21 @@ public class RuleSet_SimplifyTests
         new RuleSet(Operator.And),
         StaffAssign(isStaff: true),
         StaffAssign(isStaff: false),
-        new RuleSet(Operator.And, [new RuleSet(Operator.Add, [Rule.UnavailableIf(false, "Hidden.")])])
+        new RuleSet(Operator.And, [new RuleSet(Operator.Add, [Rule.UnavailableIf(false, "Hidden.")])]),
+        Identity(RuleOutcome.Allow, "Role.") + Rule.UnavailableIf(false, "State."),
+        Identity(RuleOutcome.Allow, "Role.") & Identity(RuleOutcome.Deny, "Other role."),
+        Rule.UnavailableIf(false, "State.") + Rule.DenyIf(false, "Also state.")
     };
 
     [Theory]
     [MemberData(nameof(Shapes))]
-    public void Simplify_AnyShape_EvaluatesToSameOutcomeAndReason(RuleSet rules)
+    public void Simplify_AnyShape_EvaluatesToSameOutcomeReasonAndIdentityStatic(RuleSet rules)
     {
         var simplified = rules.Simplify();
 
         var expected = Formatter.Evaluate(rules);
         var actual = Formatter.Evaluate(simplified);
-        Assert.Equal((expected.Access, expected.Reason), (actual.Access, actual.Reason));
+        Assert.Equal((expected.Access, expected.Reason, expected.IsIdentityStatic), (actual.Access, actual.Reason, actual.IsIdentityStatic));
     }
 
     [Fact]
@@ -59,6 +62,8 @@ public class RuleSet_SimplifyTests
         var rule = Assert.Single(simplified.RulesRecursive);
         Assert.Equal("Denied.", rule.Value);
     }
+
+    private static Rule Identity(RuleOutcome outcome, string value) => new(Rule.DefaultName, value, outcome, RuleScope.Identity);
 
     // Same shape as an action rule set built on a shared ownership rule: nested Add sets with rules that do not apply
     private static RuleSet StaffAssign(bool isStaff)
