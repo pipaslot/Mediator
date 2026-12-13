@@ -1,4 +1,5 @@
 ﻿using System;
+using Pipaslot.Mediator.Authorization.Serialization;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,6 +10,7 @@ namespace Pipaslot.Mediator.Authorization;
 /// Rule and RuleImpact can lead in three different states: Unavailable, Deny, Allow
 /// Default state is Deny. This state is applied also when no rule was defined.
 /// </summary>
+[JsonConverter(typeof(RuleJsonConverter))]
 public class Rule : IPolicy
 {
     /// <summary>
@@ -20,12 +22,12 @@ public class Rule : IPolicy
     /// Whether the outcome may change during the user's session; <see cref="AuthorizeRequestResponse.IsIdentityStatic"/> is
     /// true only when every rule has <see cref="RuleScope.Identity"/>.
     /// </summary>
-    public RuleScope Scope { get; init; }
+    public RuleScope Scope { get; }
 
     /// <summary>
     /// Outcome of this rule alone; the containing <see cref="RuleSet"/> combines it with its siblings.
     /// </summary>
-    public RuleOutcome Outcome { get; init; }
+    public RuleOutcome Outcome { get; }
 
     /// <summary>
     /// Default rule name if not specified. It is used in cases where the value should serve as a sentence or when we want to prevent additional formatting.
@@ -35,13 +37,13 @@ public class Rule : IPolicy
     /// <summary>
     /// Name can be used also as kind like Authentication, Claim, Role or any custom name.
     /// </summary>
-    public string Name { get; init; }
+    public string Name { get; }
 
     /// <summary>
     /// Represents subject of the validation depending on the rule name. 
     /// It can contain name of role or claim required for the operation.
     /// </summary>
-    public string Value { get; init; }
+    public string Value { get; }
 
     internal Rule(RuleOutcome outcome, string value) : this(DefaultName, value, outcome)
     {

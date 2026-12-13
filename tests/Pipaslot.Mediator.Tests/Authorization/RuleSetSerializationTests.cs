@@ -47,6 +47,51 @@ public class RuleSetSerializationTests
         AssertRuleSetEqual(root, clone);
     }
 
+    [Fact]
+    public void RuleSet_Serialize_OmitsDefaultValuesAndEmptyCollections()
+    {
+        var root = new RuleSet(Rule.Deny("Denied."), Rule.Allow());
+
+        var json = JsonSerializer.Serialize(root);
+
+        Assert.Equal("{\"Rules\":[{\"Value\":\"Denied.\"},{\"Outcome\":1}]}", json);
+    }
+
+    [Fact]
+    public void RuleSet_RoundtripOfDefaultValues_RestoresEntireState()
+    {
+        var root = new RuleSet(Rule.Deny("Denied."), Rule.Allow(), new Rule(Rule.DefaultName, "", RuleOutcome.Deny));
+
+        var clone = JsonSerializer.Deserialize<RuleSet>(JsonSerializer.Serialize(root))!;
+
+        AssertRuleSetEqual(root, clone);
+    }
+
+    [Fact]
+    public void RuleSet_RoundtripWithCamelCaseNamingAndStringEnums_RestoresEntireState()
+    {
+        var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+        options.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+        var root = new RuleSet(Operator.Or, [
+            new Rule(name: "Role", value: "Admin", outcome: RuleOutcome.Allow, scope: RuleScope.Identity),
+            new Rule(name: "Claim", value: "CanEdit", outcome: RuleOutcome.Unavailable)
+        ]);
+
+        var clone = JsonSerializer.Deserialize<RuleSet>(JsonSerializer.Serialize(root, options), options)!;
+
+        AssertRuleSetEqual(root, clone);
+    }
+
+    [Fact]
+    public void RuleSet_DeserializeFullForm_RestoresEntireState()
+    {
+        const string json = "{\"Operator\":2,\"Rules\":[{\"Scope\":1,\"Outcome\":1,\"Name\":\"Role\",\"Value\":\"Admin\"}],\"RuleSets\":[]}";
+
+        var set = JsonSerializer.Deserialize<RuleSet>(json)!;
+
+        AssertRuleSetEqual(new RuleSet(Operator.Or, [new Rule("Role", "Admin", RuleOutcome.Allow, RuleScope.Identity)]), set);
+    }
+
     private static void AssertRuleSetEqual(RuleSet expected, RuleSet actual)
     {
         Assert.Equal(expected.Operator, actual.Operator);

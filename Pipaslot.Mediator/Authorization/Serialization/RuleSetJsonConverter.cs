@@ -1,0 +1,87 @@
+using System;
+using System.Collections.Generic;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Pipaslot.Mediator.Authorization.Serialization;
+
+/// <summary>
+/// Writes a <see cref="RuleSet"/> without <see cref="Operator.Add"/> and without empty collections, so rules sent to the UI in result DTOs
+/// stay small. Reads both the compact and the full form.
+/// </summary>
+internal sealed class RuleSetJsonConverter : JsonConverter<RuleSet>
+{
+    private const string OperatorProperty = nameof(RuleSet.Operator);
+    private const string RulesProperty = nameof(RuleSet.Rules);
+    private const string RuleSetsProperty = nameof(RuleSet.RuleSets);
+
+    public override RuleSet Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType != JsonTokenType.StartObject)
+        {
+            throw new JsonException($"Expected an object for {nameof(RuleSet)}.");
+        }
+
+        var @operator = Operator.Add;
+        List<Rule>? rules = null;
+        List<RuleSet>? sets = null;
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+        {
+            var property = reader.GetString();
+            reader.Read();
+            if (JsonNames.Is(property, OperatorProperty))
+            {
+                @operator = JsonSerializer.Deserialize<Operator>(ref reader, options);
+            }
+            else if (JsonNames.Is(property, RulesProperty))
+            {
+                rules = JsonSerializer.Deserialize<List<Rule>>(ref reader, options);
+            }
+            else if (JsonNames.Is(property, RuleSetsProperty))
+            {
+                sets = JsonSerializer.Deserialize<List<RuleSet>>(ref reader, options);
+            }
+            else
+            {
+                reader.Skip();
+            }
+        }
+
+        var result = new RuleSet(@operator);
+        result.Rules.AddRange(rules ?? []);
+        result.RuleSets.AddRange(sets ?? []);
+        return result;
+    }
+
+    public override void Write(Utf8JsonWriter writer, RuleSet set, JsonSerializerOptions options)
+    {
+        writer.WriteStartObject();
+        if (set.Operator != Operator.Add)
+        {
+            writer.WritePropertyName(JsonNames.Of(OperatorProperty, options));
+            JsonSerializer.Serialize(writer, set.Operator, options);
+        }
+
+        if (set.Rules.Count > 0)
+        {
+            writer.WritePropertyName(JsonNames.Of(RulesProperty, options));
+            JsonSerializer.Serialize(writer, set.Rules, options);
+        }
+
+        if (set.RuleSets.Count > 0)
+        {
+            writer.WritePropertyName(JsonNames.Of(RuleSetsProperty, options));
+            JsonSerializer.Serialize(writer, set.RuleSets, options);
+        }
+
+        writer.WriteEndObject();
+    }
+}
+
+internal static class JsonNames
+{
+    public static string Of(string property, JsonSerializerOptions options) => options.PropertyNamingPolicy?.ConvertName(property) ?? property;
+
+    // Case-insensitive, so that a payload written with any naming policy is read back
+    public static bool Is(string? json, string property) => string.Equals(json, property, StringComparison.OrdinalIgnoreCase);
+}

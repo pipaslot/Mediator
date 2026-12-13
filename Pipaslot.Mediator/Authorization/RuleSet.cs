@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Pipaslot.Mediator.Authorization.Serialization;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,6 +26,7 @@ namespace Pipaslot.Mediator.Authorization;
 /// access. Compose with the <c>+</c>/<c>&amp;</c>/<c>|</c> operators rather than filling the collections by hand.
 /// </para>
 /// </remarks>
+[JsonConverter(typeof(RuleSetJsonConverter))]
 public class RuleSet : IPolicy
 {
     /// <inheritdoc cref="Rule.Default"/>
@@ -33,7 +35,7 @@ public class RuleSet : IPolicy
     /// <summary>
     /// How the outcomes of <see cref="Rules"/> and <see cref="RuleSets"/> are combined into the outcome of this set.
     /// </summary>
-    public Operator Operator { get; init; }
+    public Operator Operator { get; }
 
     /// <summary>
     /// Rules evaluated directly by this set.
