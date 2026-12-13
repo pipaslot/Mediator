@@ -6,8 +6,10 @@ using System.Text.Json.Serialization;
 namespace Pipaslot.Mediator.Authorization.Serialization;
 
 /// <summary>
-/// Writes a <see cref="RuleSet"/> without <see cref="Operator.Add"/> and without empty collections, so rules sent to the UI in result DTOs
-/// stay small. Reads both the compact and the full form.
+/// Writes a <see cref="RuleSet"/> simplified to the rules that decided the outcome (see <see cref="RuleSet.Simplify"/>), without
+/// <see cref="Operator.Add"/> and without empty collections, so rules sent to the UI in result DTOs stay small. The outcome and the
+/// reason evaluated from the payload are the same as from the original set, the rules that did not apply are not sent.
+/// Reads both the compact and the full form.
 /// </summary>
 internal sealed class RuleSetJsonConverter : JsonConverter<RuleSet>
 {
@@ -55,6 +57,12 @@ internal sealed class RuleSetJsonConverter : JsonConverter<RuleSet>
 
     public override void Write(Utf8JsonWriter writer, RuleSet set, JsonSerializerOptions options)
     {
+        WriteSimplified(writer, set.Simplify(), options);
+    }
+
+    // Nested sets are written directly, the whole tree is already simplified
+    private static void WriteSimplified(Utf8JsonWriter writer, RuleSet set, JsonSerializerOptions options)
+    {
         writer.WriteStartObject();
         if (set.Operator != Operator.Add)
         {
@@ -70,7 +78,13 @@ internal sealed class RuleSetJsonConverter : JsonConverter<RuleSet>
         if (set.RuleSets.Count > 0)
         {
             writer.WritePropertyName(JsonNames.Of(RuleSetsProperty, options));
-            JsonSerializer.Serialize(writer, set.RuleSets, options);
+            writer.WriteStartArray();
+            foreach (var child in set.RuleSets)
+            {
+                WriteSimplified(writer, child, options);
+            }
+
+            writer.WriteEndArray();
         }
 
         writer.WriteEndObject();

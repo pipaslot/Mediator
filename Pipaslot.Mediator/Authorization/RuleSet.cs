@@ -117,15 +117,15 @@ public class RuleSet : IPolicy
     }
 
     /// <summary>
-    /// Copy containing only the rules that decided the outcome, e.g. to send the rules of a button to the UI without the ones that
-    /// do not apply. Nesting levels with a single child are removed and identical rules of one set are kept once.
+    /// Copy containing only the rules that decided the outcome. Applied by the JSON converter, so rules sent to the UI do not carry
+    /// the ones that do not apply. Nesting levels with a single child are removed and identical rules of one set are kept once.
     /// Evaluates to the same outcome and reason as the original, except that a duplicated reason is listed once.
     /// </summary>
     /// <remarks>
     /// The dropped rules no longer count for <see cref="AuthorizeRequestResponse.IsIdentityStatic"/>: a set whose only
     /// <see cref="RuleScope.State"/> rule did not apply looks identity-static after simplification. Do not cache by it.
     /// </remarks>
-    public RuleSet Simplify()
+    internal RuleSet Simplify()
     {
         var (item, _) = Simplify(Reduce());
         return item as RuleSet ?? new RuleSet((Rule)item);

@@ -1,12 +1,17 @@
 using System.Text.Json;
 using Pipaslot.Mediator.Authorization;
+using Pipaslot.Mediator.Authorization.Formatting;
 
 namespace Pipaslot.Mediator.Tests.Authorization;
 
+/// <summary>
+/// JSON form of <see cref="RuleSet"/> and <see cref="Rule"/>: compact (simplified, no default values, enums as names) and readable
+/// in both the compact and the full form. Which rules are dropped is covered by <see cref="RuleSet_SimplifyTests"/>.
+/// </summary>
 public class RuleSetSerializationTests
 {
     [Fact]
-    public void RuleSet_RoundtripSerialization_RestoresEntireState()
+    public void RuleSet_RoundtripSerialization_RestoresSimplifiedState()
     {
         // Arrange: create a complex structure with nested RuleSets and various Rules
         var root = new RuleSet(Operator.Or, [
@@ -30,11 +35,11 @@ public class RuleSetSerializationTests
         var clone = JsonSerializer.Deserialize<RuleSet>(json)!;
 
         // Assert: entire state is restored (operators, rules, and all rule properties)
-        AssertRuleSetEqual(root, clone);
+        AssertRuleSetEqual(root.Simplify(), clone);
     }
 
     [Fact]
-    public void RuleSet_RoundtripWithIgnoreReadOnlyProperties_RestoresEntireState()
+    public void RuleSet_RoundtripWithIgnoreReadOnlyProperties_RestoresSimplifiedState()
     {
         var options = new JsonSerializerOptions { IgnoreReadOnlyProperties = true };
         var root = new RuleSet(Operator.And, [
@@ -44,31 +49,54 @@ public class RuleSetSerializationTests
 
         var clone = JsonSerializer.Deserialize<RuleSet>(JsonSerializer.Serialize(root, options), options)!;
 
-        AssertRuleSetEqual(root, clone);
+        AssertRuleSetEqual(root.Simplify(), clone);
     }
 
     [Fact]
     public void RuleSet_Serialize_OmitsDefaultValuesAndWritesEnumsAsNames()
     {
-        var root = new RuleSet(Rule.Deny("Denied."), Rule.Allow());
+        var root = new RuleSet(Operator.Or, [Rule.Allow("Allowed."), new Rule("Role", "Admin", RuleOutcome.Allow, RuleScope.Identity)]);
 
         var json = JsonSerializer.Serialize(root);
 
-        Assert.Equal("{\"Rules\":[{\"Value\":\"Denied.\"},{\"Outcome\":\"Allow\"}]}", json);
+        Assert.Equal("{\"Operator\":\"Or\",\"Rules\":[{\"Value\":\"Allowed.\",\"Outcome\":\"Allow\"},{\"Name\":\"Role\",\"Value\":\"Admin\",\"Outcome\":\"Allow\",\"Scope\":\"Identity\"}]}", json);
     }
 
     [Fact]
-    public void RuleSet_RoundtripOfDefaultValues_RestoresEntireState()
+    public void RuleSet_Serialize_RulesThatDidNotDecideAreNotWritten()
+    {
+        var root = new RuleSet(Rule.Deny("Denied."), Rule.Allow("Allowed."), Rule.UnavailableIf(false, "Hidden."));
+
+        var json = JsonSerializer.Serialize(root);
+
+        Assert.Equal("{\"Rules\":[{\"Value\":\"Denied.\"}]}", json);
+    }
+
+    [Fact]
+    public void RuleSet_RoundtripOfComplexStructure_EvaluatesToSameOutcomeAndReason()
+    {
+        var formatter = new DefaultNodeFormatter();
+        var root = (Rule.Deny("First.") + Rule.Deny("Second.")) & (Rule.Allow("Third.") | Rule.Unavailable("Fourth."));
+
+        var clone = JsonSerializer.Deserialize<RuleSet>(JsonSerializer.Serialize(root))!;
+
+        var expected = formatter.Evaluate(root);
+        var actual = formatter.Evaluate(clone);
+        Assert.Equal((expected.Access, expected.Reason), (actual.Access, actual.Reason));
+    }
+
+    [Fact]
+    public void RuleSet_RoundtripOfDefaultValues_RestoresSimplifiedState()
     {
         var root = new RuleSet(Rule.Deny("Denied."), Rule.Allow(), new Rule(Rule.DefaultName, "", RuleOutcome.Deny));
 
         var clone = JsonSerializer.Deserialize<RuleSet>(JsonSerializer.Serialize(root))!;
 
-        AssertRuleSetEqual(root, clone);
+        AssertRuleSetEqual(root.Simplify(), clone);
     }
 
     [Fact]
-    public void RuleSet_RoundtripWithCamelCaseNamingAndStringEnums_RestoresEntireState()
+    public void RuleSet_RoundtripWithCamelCaseNamingAndStringEnums_RestoresSimplifiedState()
     {
         var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
         options.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
@@ -79,7 +107,7 @@ public class RuleSetSerializationTests
 
         var clone = JsonSerializer.Deserialize<RuleSet>(JsonSerializer.Serialize(root, options), options)!;
 
-        AssertRuleSetEqual(root, clone);
+        AssertRuleSetEqual(root.Simplify(), clone);
     }
 
     [Fact]
