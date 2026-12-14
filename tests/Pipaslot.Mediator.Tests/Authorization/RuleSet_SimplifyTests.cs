@@ -13,8 +13,8 @@ public class RuleSet_SimplifyTests
 
     public static TheoryData<RuleSet> Shapes => new()
     {
-        Rule.UnavailableIf(false, "Hidden.") + Rule.DenyOrAllow(false, "Denied."),
-        Rule.UnavailableIf(true, "Hidden.") + Rule.DenyOrAllow(true, "Denied."),
+        Rule.UnavailableIf(false, "Hidden.") + Rule.Require(true, "Denied."),
+        Rule.UnavailableIf(true, "Hidden.") + Rule.Require(false, "Denied."),
         Rule.Allow("Allowed.") & Rule.Deny("Denied.") & Rule.Deny("Also denied."),
         Rule.Deny("Denied.") | Rule.Unavailable("Hidden.") | Rule.Allow("Allowed."),
         Rule.Deny("Denied.") | Rule.Unavailable("Hidden."),
@@ -55,7 +55,7 @@ public class RuleSet_SimplifyTests
     [Fact]
     public void Simplify_RulesNotApplied_AreDropped()
     {
-        var rules = Rule.UnavailableIf(false, "Hidden.") + Rule.DenyOrAllow(true, "Denied.");
+        var rules = Rule.UnavailableIf(false, "Hidden.") + Rule.Require(false, "Denied.");
 
         var simplified = rules.Simplify();
 
@@ -68,8 +68,8 @@ public class RuleSet_SimplifyTests
     // Same shape as an action rule set built on a shared ownership rule: nested Add sets with rules that do not apply
     private static RuleSet StaffAssign(bool isStaff)
     {
-        RuleSet view = Rule.DenyOrAllow(!isStaff, "Belongs to another customer.");
+        RuleSet view = Rule.Require(isStaff, "Belongs to another customer.");
         var policy = new RuleSet(Operator.Add, [new RuleSet(Operator.Add, [view + Rule.UnavailableIf(false, "Closed.")])]);
-        return policy + Rule.UnavailableIf(false, "Assigned.") + Rule.DenyOrAllow(!isStaff, "Only agents.");
+        return policy + Rule.UnavailableIf(false, "Assigned.") + Rule.Require(isStaff, "Only agents.");
     }
 }

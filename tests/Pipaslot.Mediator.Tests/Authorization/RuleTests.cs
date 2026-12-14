@@ -44,31 +44,31 @@ public class RuleTests
     }
 
     [Theory]
-    [InlineData(true, RuleOutcome.Allow, "allowed")]
-    [InlineData(false, RuleOutcome.Unavailable, "unavailable")]
-    public void AllowOrUnavailable_Condition_ReturnsOutcomeWithMatchingReason(bool condition, RuleOutcome expectedOutcome, string expectedReason)
+    [InlineData(true, RuleOutcome.Allow, "")]
+    [InlineData(false, RuleOutcome.Deny, "Must be staff.")]
+    public void Require_Condition_ReturnsOutcomeWithReasonOnlyWhenNotMet(bool condition, RuleOutcome expectedOutcome, string expectedReason)
     {
-        var rule = Rule.AllowOrUnavailable(condition, "allowed", "unavailable");
+        var rule = Rule.Require(condition, "Must be staff.");
 
         Assert.Equal(expectedOutcome, rule.Outcome);
         Assert.Equal(expectedReason, rule.Value);
     }
 
     [Theory]
-    [InlineData(true, RuleOutcome.Unavailable, "unavailable")]
-    [InlineData(false, RuleOutcome.Allow, "allowed")]
-    public void UnavailableOrAllow_Condition_ReturnsOutcomeWithMatchingReason(bool condition, RuleOutcome expectedOutcome, string expectedReason)
+    [InlineData(true, RuleOutcome.Allow, "")]
+    [InlineData(false, RuleOutcome.Unavailable, "Must be open.")]
+    public void RequireAvailable_Condition_ReturnsOutcomeWithReasonOnlyWhenNotMet(bool condition, RuleOutcome expectedOutcome, string expectedReason)
     {
-        var rule = Rule.UnavailableOrAllow(condition, "unavailable", "allowed");
+        var rule = Rule.RequireAvailable(condition, "Must be open.");
 
         Assert.Equal(expectedOutcome, rule.Outcome);
         Assert.Equal(expectedReason, rule.Value);
     }
 
     [Fact]
-    public void AllowOrUnavailable_FalseConditionCombinedWithAnd_IsUnavailable()
+    public void RequireAvailable_NotMetCombinedWithAnd_IsUnavailable()
     {
-        var set = Rule.Allow() & Rule.AllowOrUnavailable(false);
+        var set = Rule.Allow() & Rule.RequireAvailable(false, "Must be open.");
 
         AssertAccessType(set, AccessType.Unavailable);
     }
@@ -79,6 +79,26 @@ public class RuleTests
         var set = Rule.Allow() & Rule.UnavailableIf(false);
 
         AssertAccessType(set, AccessType.Deny);
+    }
+
+    [Theory]
+    [InlineData(true, AccessType.Allow)]
+    [InlineData(false, AccessType.Deny)]
+    public void AllowIf_OverrideCombinedWithOr_AllowsOnlyWhenConditionHolds(bool hasExtendedPermission, AccessType expected)
+    {
+        var set = (Rule.Require(false, "Must be the assignee.") & Rule.Require(true, "Only in working hours."))
+                  | Rule.AllowIf(hasExtendedPermission);
+
+        AssertAccessType(set, expected);
+    }
+
+    [Fact]
+    public void RequireAvailable_NotMetOutsideOrOverride_StaysUnavailable()
+    {
+        var set = Rule.RequireAvailable(false, "The ticket is closed.")
+                  & (Rule.Require(false, "Must be the assignee.") | Rule.AllowIf(true));
+
+        AssertAccessType(set, AccessType.Unavailable);
     }
 
     private void AssertAccessType(RuleSet set, AccessType expected)
