@@ -36,6 +36,9 @@ internal sealed class MediatorTestHost : IAsyncDisposable
     /// <summary>Client-side mediator sending every action over HTTP to the in-memory server.</summary>
     public IMediator Client => _clientScope.ServiceProvider.GetRequiredService<IMediator>();
 
+    /// <summary>Formats the GET URL of an action the same way as the client, for links the browser follows on its own.</summary>
+    public IMediatorUrlFormatter ClientUrlFormatter => _clientScope.ServiceProvider.GetRequiredService<IMediatorUrlFormatter>();
+
     /// <summary>Plain HTTP client for requests a mediator client would never send (malformed bodies, unknown types).</summary>
     public HttpClient CreateHttpClient() => _server.GetTestClient();
 

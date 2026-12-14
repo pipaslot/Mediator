@@ -96,7 +96,7 @@ internal class TicketStore
         }
     }
 
-    public FileDownloadDto? FindAttachment(int ticketId, Guid attachmentId)
+    public TicketAttachmentFile? FindAttachment(int ticketId, Guid attachmentId)
     {
         lock (_lock)
         {
@@ -104,11 +104,11 @@ internal class TicketStore
         }
     }
 
-    public int Create(string owner, string title, string description, FileDownloadDto? attachment)
+    public int Create(string owner, string title, string description, TicketAttachmentFile? attachment)
     {
         lock (_lock)
         {
-            FileDownloadDto[] attachments = attachment is null ? [] : [attachment];
+            TicketAttachmentFile[] attachments = attachment is null ? [] : [attachment];
             CheckAttachmentsSpace(attachments);
             var ticket = new Ticket(++_lastId, owner, title, description, DateTime.UtcNow);
             ticket.Timeline.Add(new TicketStatusChangedDto(ticket.CreatedAt, owner, TicketStatus.New));
@@ -134,7 +134,7 @@ internal class TicketStore
         }
     }
 
-    public void AddComment(int id, string author, string text, FileDownloadDto[] attachments)
+    public void AddComment(int id, string author, string text, TicketAttachmentFile[] attachments)
     {
         lock (_lock)
         {
@@ -206,7 +206,7 @@ internal class TicketStore
     }
 
     /// <summary>Must be called under the lock, before anything is changed</summary>
-    private void CheckAttachmentsSpace(FileDownloadDto[] attachments)
+    private void CheckAttachmentsSpace(TicketAttachmentFile[] attachments)
     {
         if (_attachmentsSize + attachments.Sum(a => (long)a.Content.Length) > MaxAttachmentsSize)
         {
@@ -215,7 +215,7 @@ internal class TicketStore
     }
 
     /// <summary>Must be called under the lock</summary>
-    private void AddAttachments(Ticket ticket, string author, DateTime at, FileDownloadDto[] attachments)
+    private void AddAttachments(Ticket ticket, string author, DateTime at, TicketAttachmentFile[] attachments)
     {
         foreach (var attachment in attachments)
         {
@@ -244,7 +244,7 @@ internal class TicketStore
         public string? AssignedTo { get; set; }
         public TicketStatus Status { get; set; }
         public List<ITicketTimelineItemDto> Timeline { get; } = [];
-        public List<(Guid Id, FileDownloadDto File)> Attachments { get; } = [];
+        public List<(Guid Id, TicketAttachmentFile File)> Attachments { get; } = [];
         public List<TicketAuditEntryDto> History { get; } = [];
 
         public TicketListItemDto ToSummary() => new(Id, Title, Owner, AssignedTo, Status, CreatedAt);
