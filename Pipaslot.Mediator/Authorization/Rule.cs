@@ -181,6 +181,42 @@ public class Rule : IPolicy
     }
 
     /// <summary>
+    /// Create a rule/policy depending on the state of the application and provide feedback to the user
+    /// </summary>
+    /// <remarks>
+    /// Unlike <see cref="UnavailableIf"/>, which resolves to Ignored when its condition is false, this rule always decides.
+    /// Use it when the rule stands alone or is combined with &amp;, where an Ignored rule counts as denied.
+    /// </remarks>
+    /// <param name="condition">Condition</param>
+    /// <param name="allowReason">Reason applied when condition is TRUE. Should state the fact that holds true (e.g. "Has a Pro subscription"); often left empty since a successful check rarely needs explaining.</param>
+    /// <param name="unavailableReason">Reason applied when condition is FALSE. Should state the requirement needed for the operation to become available, phrased as an actionable statement (e.g. "Must have a Pro subscription"), the same way a Deny reason would be.</param>
+    /// <returns>Returns Allow if the condition is true, otherwise returns Unavailable</returns>
+    public static Rule AllowOrUnavailable(bool condition, string allowReason = "", string unavailableReason = "")
+    {
+        return new Rule(
+            condition ? RuleOutcome.Allow : RuleOutcome.Unavailable,
+            condition ? allowReason : unavailableReason);
+    }
+
+    /// <summary>
+    /// Create a rule/policy depending on the state of the application and provide feedback to the user
+    /// </summary>
+    /// <remarks>
+    /// Unlike <see cref="UnavailableIf"/>, which resolves to Ignored when its condition is false, this rule always decides.
+    /// Use it when the rule stands alone or is combined with &amp;, where an Ignored rule counts as denied.
+    /// </remarks>
+    /// <param name="condition">Condition</param>
+    /// <param name="unavailableReason">Reason applied when condition is TRUE. Should state the requirement needed for the operation to become available, phrased as an actionable statement (e.g. "Must have a Pro subscription"), the same way a Deny reason would be.</param>
+    /// <param name="allowReason">Reason applied when condition is FALSE. Should state the fact that holds true (e.g. "Has a Pro subscription"); often left empty since a successful check rarely needs explaining.</param>
+    /// <returns>Returns Unavailable if the condition is true, otherwise returns Allow</returns>
+    public static Rule UnavailableOrAllow(bool condition, string unavailableReason = "", string allowReason = "")
+    {
+        return new Rule(
+            condition ? RuleOutcome.Unavailable : RuleOutcome.Allow,
+            condition ? unavailableReason : allowReason);
+    }
+
+    /// <summary>
     /// Combines both rules into a new <see cref="RuleSet"/> with <see cref="Operator.Add"/>.
     /// </summary>
     public static RuleSet operator +(Rule rule1, Rule rule2)

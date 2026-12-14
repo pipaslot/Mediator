@@ -43,6 +43,44 @@ public class RuleTests
         AssertAccessType(set, expected);
     }
 
+    [Theory]
+    [InlineData(true, RuleOutcome.Allow, "allowed")]
+    [InlineData(false, RuleOutcome.Unavailable, "unavailable")]
+    public void AllowOrUnavailable_Condition_ReturnsOutcomeWithMatchingReason(bool condition, RuleOutcome expectedOutcome, string expectedReason)
+    {
+        var rule = Rule.AllowOrUnavailable(condition, "allowed", "unavailable");
+
+        Assert.Equal(expectedOutcome, rule.Outcome);
+        Assert.Equal(expectedReason, rule.Value);
+    }
+
+    [Theory]
+    [InlineData(true, RuleOutcome.Unavailable, "unavailable")]
+    [InlineData(false, RuleOutcome.Allow, "allowed")]
+    public void UnavailableOrAllow_Condition_ReturnsOutcomeWithMatchingReason(bool condition, RuleOutcome expectedOutcome, string expectedReason)
+    {
+        var rule = Rule.UnavailableOrAllow(condition, "unavailable", "allowed");
+
+        Assert.Equal(expectedOutcome, rule.Outcome);
+        Assert.Equal(expectedReason, rule.Value);
+    }
+
+    [Fact]
+    public void AllowOrUnavailable_FalseConditionCombinedWithAnd_IsUnavailable()
+    {
+        var set = Rule.Allow() & Rule.AllowOrUnavailable(false);
+
+        AssertAccessType(set, AccessType.Unavailable);
+    }
+
+    [Fact]
+    public void UnavailableIf_FalseConditionCombinedWithAnd_IsDenied()
+    {
+        var set = Rule.Allow() & Rule.UnavailableIf(false);
+
+        AssertAccessType(set, AccessType.Deny);
+    }
+
     private void AssertAccessType(RuleSet set, AccessType expected)
     {
         var node = set.Reduce();
