@@ -1,3 +1,4 @@
+using Demo.Server.Application.Services.Tickets;
 using Demo.Contracts;
 using Demo.Contracts.Tickets;
 using FluentValidation;
@@ -10,9 +11,9 @@ namespace Demo.Server.Application.Handlers.Tickets;
 /// </summary>
 internal static class TicketAttachmentReader
 {
-    public static async Task<FileDownloadDto[]> Read(IReadOnlyCollection<TicketAttachmentUploadDto> uploads, CancellationToken cancellationToken)
+    public static async Task<TicketAttachmentFile[]> Read(IReadOnlyCollection<TicketAttachmentUploadDto> uploads, CancellationToken cancellationToken)
     {
-        var files = new List<FileDownloadDto>(uploads.Count);
+        var files = new List<TicketAttachmentFile>(uploads.Count);
         long total = 0;
         foreach (var upload in uploads)
         {
@@ -24,7 +25,7 @@ internal static class TicketAttachmentReader
         return files.ToArray();
     }
 
-    private static async Task<FileDownloadDto> Read(TicketAttachmentUploadDto upload, long maxSize, CancellationToken cancellationToken)
+    private static async Task<TicketAttachmentFile> Read(TicketAttachmentUploadDto upload, long maxSize, CancellationToken cancellationToken)
     {
         using var content = new MemoryStream();
         var buffer = new byte[81920];
@@ -39,6 +40,6 @@ internal static class TicketAttachmentReader
         }
 
         var contentType = string.IsNullOrWhiteSpace(upload.ContentType) ? "application/octet-stream" : upload.ContentType;
-        return new FileDownloadDto(Path.GetFileName(upload.FileName), contentType, content.ToArray());
+        return new TicketAttachmentFile(Path.GetFileName(upload.FileName), contentType, content.ToArray());
     }
 }
