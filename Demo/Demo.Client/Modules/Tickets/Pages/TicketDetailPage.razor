@@ -10,7 +10,7 @@
 
 <h3>Ticket #@Id</h3>
 
-<ErrorAlert Message="@_error"/>
+<ErrorAlert Message="@_error" />
 
 @if (_detail is { } detail)
 {
@@ -36,7 +36,8 @@
             {
                 @* The download attribute also keeps the Blazor router from handling the link *@
                 <li>
-                    <a href="@UrlFormatter.FormatHttpGet(new TicketAttachmentDownloadQuery(Id, attachment.Id))" download="@attachment.FileName">@attachment.FileName</a>
+                    <a href="@UrlFormatter.FormatHttpGet(new TicketAttachmentDownloadQuery(Id, attachment.Id))"
+                       download="@attachment.FileName">@attachment.FileName</a>
                     <small class="text-muted">(@attachment.Size B)</small>
                 </li>
             }
@@ -68,19 +69,25 @@
         }
     </ul>
 
-    <MediatorForm Model="_comment" Send="AddComment" OnSuccess="CommentAdded" Disabled="@(_busy || _addComment?.IsAllowed != true)">
-        <InputTextArea class="form-control" rows="2" placeholder="Add a comment" data-testid="comment-text" @bind-Value="_comment.Text"/>
-        <ValidationMessage For="() => _comment.Text"/>
+    <MediatorForm Model="_comment" Send="AddComment" OnSuccess="CommentAdded" Disabled="@(_busy || (_addComment?.IsDisabled ?? true))">
+        <InputTextArea class="form-control" rows="2" placeholder="Add a comment" data-testid="comment-text" @bind-Value="_comment.Text" />
+        <ValidationMessage For="() => _comment.Text" />
         @* A new key resets the input after a comment was added *@
-        <InputFile @key="_comment" class="form-control mt-2" multiple data-testid="comment-attachments" OnChange="SelectCommentFiles"/>
-        <div class="form-text">Up to @TicketCommentAddCommand.MaxAttachments files, @(TicketAttachmentUploadDto.MaxSize / 1024 / 1024) MB together</div>
+        <InputFile @key="_comment" class="form-control mt-2" multiple data-testid="comment-attachments" OnChange="SelectCommentFiles" />
+        <div class="form-text">Up to @TicketCommentAddCommand.MaxAttachments files, @(TicketAttachmentUploadDto.MaxSize / 1024 / 1024) MB together
+        </div>
         @if (_commentFilesError is not null)
         {
             <div class="validation-message">@_commentFilesError</div>
         }
         <button type="submit" class="btn btn-primary mt-2" data-testid="add-comment">Add comment</button>
     </MediatorForm>
-    <div class="mb-4">@Reason("add-comment", _addComment)</div>
+    <div class="mb-4">
+        @if (_addComment is { IsDisabled: true })
+        {
+            <div class="small text-muted" data-testid="@($"add-comment-reason")">@_addComment.Reason</div>
+        }
+    </div>
 
     @if (detail.History.Length > 0)
     {
@@ -110,8 +117,7 @@ else if (_error is null)
     private string? _error;
     private bool _busy;
 
-    [Parameter]
-    public int Id { get; set; }
+    [Parameter] public int Id { get; set; }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -130,11 +136,13 @@ else if (_error is null)
             return;
         }
 
-        // The server decides what the user can do now. The same rules are enforced when the command is sent.
-        _assign = await Mediator.Authorize(new TicketAssignCommand(Id));
-        _close = await Mediator.Authorize(new TicketCloseCommand(Id));
-        _escalate = await Mediator.Authorize(new TicketEscalateCommand(Id));
-        _addComment = await Mediator.Authorize(new TicketCommentAddCommand(Id, new TicketCommentAddDto()));
+        // The server decides what the user can do now and the same rules are enforced when the command is sent.
+        // The rules of the buttons came with the detail and are evaluated here, the same way Mediator.Authorize does it on the server.
+        var detail = response.Result;
+        _assign = NodeFormatter.Evaluate(detail.CanAssign);
+        _close = NodeFormatter.Evaluate(detail.CanClose);
+        _escalate = NodeFormatter.Evaluate(detail.CanEscalate);
+        _addComment = NodeFormatter.Evaluate(detail.CanAddComment);
         _detail = response.Result;
     }
 
@@ -220,19 +228,12 @@ else if (_error is null)
 
     private RenderFragment ActionButton(string testId, string text, AuthorizeRequestResponse? access, Func<Task> onClick) => __builder =>
     {
-        <div>
+        <span class="d-inline-block" title="@access?.Reason">
             <button type="button" class="btn btn-outline-primary" data-testid="@testId"
-                    disabled="@(_busy || access?.IsAllowed != true)" @onclick="onClick">@text</button>
-            @Reason(testId, access)
-        </div>
-    };
-
-    private RenderFragment Reason(string testId, AuthorizeRequestResponse? access) => __builder =>
-    {
-        if (access is { IsAllowed: false })
-        {
-            <div class="small text-muted" data-testid="@($"{testId}-reason")">@access.Reason</div>
-        }
+                    disabled="@(_busy || (access?.IsDisabled ?? true))"
+                    @onclick="onClick">@text</button>
+        </span>
+        
     };
 
     private static string Time(DateTime utc) => utc.ToString("yyyy-MM-dd HH:mm 'UTC'");

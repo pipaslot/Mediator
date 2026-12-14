@@ -1,5 +1,4 @@
 using Demo.Contracts.Tickets;
-using Demo.Server.Application.Services.Identity;
 using Demo.Server.Application.Services.Tickets;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Authorization;
@@ -13,6 +12,14 @@ internal class TicketDetailQueryHandler(TicketStore store, IClaimPrincipalAccess
 
     public Task<TicketDetailDto> Handle(TicketDetailQuery action, CancellationToken cancellationToken)
     {
-        return Task.FromResult(store.GetDetail(action.TicketId));
+        var detail = store.GetDetail(action.TicketId);
+        var ticket = detail.Ticket;
+        return Task.FromResult(detail with
+        {
+            CanAssign = TicketPolicies.Assign(ticket, user),
+            CanClose = TicketPolicies.Close(ticket, user),
+            CanEscalate = TicketPolicies.Escalate(ticket, user),
+            CanAddComment = TicketPolicies.AddComment(ticket, user)
+        });
     }
 }

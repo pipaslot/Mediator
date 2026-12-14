@@ -106,6 +106,11 @@ One type per file, and the file is named after the type. An action and its handl
 3. `Demo.Server.Application/Handlers/<Module>/<Name>Handler.cs`, `internal`. Data access goes through Services. Handlers do not call each other, neither directly nor through `IMediator`. Logic shared by several handlers or by a background service goes to a service, which checks no permissions: the handler authorizes the user, the service does the work.
 4. Call it from a page with `Mediator.Dispatch` / `Mediator.Execute`, a form through `<MediatorForm Send="..." OnSuccess="...">`. Handlers, actions and validators are registered by assembly scan (`AddDemoApplication()`, `AddActionsFromAssemblyOf`, `AddContractValidators()`), so no registration is needed. A new service is registered in `AddDemoApplicationServices()`.
 
+## Tips
+
+### Buttons enabled by rules sent with the data
+The ticket detail and the agent queue render their action buttons from `RuleSet` properties of the result DTO (`TicketDetailDto.CanAssign`, `CanClose`, `CanEscalate`, `CanAddComment`, `TicketListItemDto.CanAssign`), so the page needs one call for the data and all its buttons. The rules of each action are defined once in `TicketPolicies` (`Assign`, `Close`, `Escalate`, `AddComment`): the query handler puts them into the DTO (serialized only with the rules that decided), the command handler returns them from `Authorize`, and the page evaluates them with `INodeFormatter.Evaluate`, getting the same `AuthorizeRequestResponse` as from `Mediator.Authorize`. The navigation menu shows the other way, `Mediator.IsAuthorized`, for an action without any data to travel with.
+
 ## End-to-end tests
 
 [`tests/Demo.PlaywrightTests`](../tests/Demo.PlaywrightTests) drives the running demo in a browser, and CI runs it for all four modes. Start the demo, then tell the tests which mode it runs in:

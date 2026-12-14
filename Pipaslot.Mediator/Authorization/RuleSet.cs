@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Pipaslot.Mediator.Authorization.Serialization;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,6 +26,7 @@ namespace Pipaslot.Mediator.Authorization;
 /// access. Compose with the <c>+</c>/<c>&amp;</c>/<c>|</c> operators rather than filling the collections by hand.
 /// </para>
 /// </remarks>
+[JsonConverter(typeof(RuleSetJsonConverter))]
 public class RuleSet : IPolicy
 {
     /// <inheritdoc cref="Rule.Default"/>
@@ -112,6 +114,100 @@ public class RuleSet : IPolicy
     public static RuleSet Create(Operator @operator, params RuleSet[] set)
     {
         return new RuleSet(@operator, set);
+    }
+
+    /// <summary>
+    /// Copy containing only the rules that decided the outcome. Applied by the JSON converter, so rules sent to the UI do not carry
+    /// the ones that do not apply. Nesting levels with a single child are removed and identical rules of one set are kept once.
+    /// Evaluates to the same outcome and reason as the original, except that a duplicated reason is listed once.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="AuthorizeRequestResponse.IsIdentityStatic"/> is kept: when a dropped rule had <see cref="RuleScope.State"/> and all
+    /// kept ones have <see cref="RuleScope.Identity"/>, the first kept rule gets <see cref="RuleScope.State"/>.
+    /// </remarks>
+    internal RuleSet Simplify()
+    {
+        var (item, _) = Simplify(Reduce());
+        var simplified = item as RuleSet ?? new RuleSet((Rule)item);
+        if (!IsIdentityOnly(this) && IsIdentityOnly(simplified))
+        {
+            // A dropped rule depended on the state. Keep that information, so the result is not taken as identity-static.
+            MarkStateDependent(simplified);
+        }
+
+        return simplified;
+    }
+
+    private static bool IsIdentityOnly(RuleSet set) => set.RulesRecursive.All(r => r.Scope == RuleScope.Identity);
+
+    private static void MarkStateDependent(RuleSet set)
+    {
+        if (ReplaceFirstRuleWithStateScope(set))
+        {
+            return;
+        }
+
+        // No rule left to carry the scope. An ignored rule changes neither the outcome nor the reason of a set without rules.
+        set.Rules.Add(new Rule(Rule.DefaultName, string.Empty, RuleOutcome.Ignored));
+    }
+
+    private static bool ReplaceFirstRuleWithStateScope(RuleSet set)
+    {
+        if (set.Rules.Count > 0)
+        {
+            var rule = set.Rules[0];
+            set.Rules[0] = new Rule(rule.Name, rule.Value, rule.Outcome);
+            return true;
+        }
+
+        return set.RuleSets.Any(ReplaceFirstRuleWithStateScope);
+    }
+
+    // Returns a Rule or a RuleSet with its outcome. A set with a single child of the same outcome is replaced by the child and
+    // identical rules of one set are kept once: neither changes the outcome, and the formatter skips such levels anyway.
+    private static (object Item, RuleOutcome Outcome) Simplify(IRecursiveNode node)
+    {
+        if (node is RuleNode ruleNode)
+        {
+            return (ruleNode.Rule, ruleNode.Outcome);
+        }
+
+        var children = new List<(object Item, RuleOutcome Outcome)>();
+        foreach (var child in node.Children)
+        {
+            var simplified = Simplify(child);
+            if (simplified.Item is Rule rule && children.Exists(c => c.Item is Rule other && IsSame(rule, other)))
+            {
+                continue;
+            }
+
+            children.Add(simplified);
+        }
+
+        if (children.Count == 1 && children[0].Outcome == node.Outcome)
+        {
+            return children[0];
+        }
+
+        var set = new RuleSet(node.Operator);
+        foreach (var (item, _) in children)
+        {
+            if (item is Rule rule)
+            {
+                set.Rules.Add(rule);
+            }
+            else
+            {
+                set.RuleSets.Add((RuleSet)item);
+            }
+        }
+
+        return (set, node.Outcome);
+    }
+
+    private static bool IsSame(Rule a, Rule b)
+    {
+        return a.Name == b.Name && a.Value == b.Value && a.Outcome == b.Outcome && a.Scope == b.Scope;
     }
 
     /// <summary>

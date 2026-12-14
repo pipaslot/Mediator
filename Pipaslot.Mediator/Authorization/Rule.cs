@@ -1,4 +1,5 @@
 ﻿using System;
+using Pipaslot.Mediator.Authorization.Serialization;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,6 +10,7 @@ namespace Pipaslot.Mediator.Authorization;
 /// Rule and RuleImpact can lead in three different states: Unavailable, Deny, Allow
 /// Default state is Deny. This state is applied also when no rule was defined.
 /// </summary>
+[JsonConverter(typeof(RuleJsonConverter))]
 public class Rule : IPolicy
 {
     /// <summary>

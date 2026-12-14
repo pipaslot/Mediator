@@ -34,6 +34,12 @@ public class DefaultNodeFormatter : INodeFormatter
     /// When a combination of several reasons is put in parentheses; applied by <see cref="FormatJoin"/>.
     /// </summary>
     public virtual MultipleRuleWrapType MultipleRuleWrapType { get; set; } = MultipleRuleWrapType.Always;
+    /// <summary>
+    /// Reason used when the access is not allowed because no rule applied (every rule was <see cref="RuleOutcome.Ignored"/>, or there
+    /// was none), so a disabled button or an exception does not end up without any explanation. Such a policy usually misses
+    /// a rule granting the access.
+    /// </summary>
+    public virtual string NoRuleAppliedMessage { get; set; } = "No authorization rule applied to the action.";
 
     /// <summary>
     /// Renders <paramref name="node"/> and its descendants to one message: the prefix chosen by
@@ -41,8 +47,25 @@ public class DefaultNodeFormatter : INodeFormatter
     /// </summary>
     public virtual string Format(IRecursiveNode node)
     {
-        var formated = ConvertRecursive(node);
-        return FormatMessagePrefix(node.Outcome) + formated.Reason.Trim();
+        return FormatMessagePrefix(node.Outcome) + FormatReason(node);
+    }
+
+    /// <summary>
+    /// Renders <paramref name="node"/> and its descendants to the trimmed reason, without the prefix added by <see cref="Format"/>.
+    /// </summary>
+    public virtual string FormatReason(IRecursiveNode node)
+    {
+        var reason = ConvertRecursive(node).Reason.Trim();
+        return reason.Length == 0 && node.Outcome != RuleOutcome.Allow && IsWithoutAppliedRule(node)
+            ? NoRuleAppliedMessage
+            : reason;
+    }
+
+    private static bool IsWithoutAppliedRule(IRecursiveNode node)
+    {
+        return node is RuleNode rule
+            ? rule.Outcome == RuleOutcome.Ignored
+            : node.Children.All(IsWithoutAppliedRule);
     }
 
     /// <summary>
