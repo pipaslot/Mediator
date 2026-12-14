@@ -8,9 +8,9 @@ public class RuleSet_OperatorTests
     [Fact]
     public void ADD_ThreeTimeTheSame()
     {
-        var r1 = Rule.AllowOrDeny(true, "", "R1");
-        var r2 = Rule.AllowOrDeny(true, "", "R2");
-        var r3 = Rule.AllowOrDeny(true, "", "R3");
+        var r1 = Rule.Require(true, "R1");
+        var r2 = Rule.Require(true, "R2");
+        var r3 = Rule.Require(true, "R3");
         var combined = r1 + r2 + r3;
         AssertRuleSet(combined, Operator.Add, 1, r3);
         var subSet = combined.RuleSets.First();
@@ -20,9 +20,9 @@ public class RuleSet_OperatorTests
     [Fact]
     public void AND_ThreeTimeTheSame()
     {
-        var r1 = Rule.AllowOrDeny(true, "", "R1");
-        var r2 = Rule.AllowOrDeny(true, "", "R2");
-        var r3 = Rule.AllowOrDeny(true, "", "R3");
+        var r1 = Rule.Require(true, "R1");
+        var r2 = Rule.Require(true, "R2");
+        var r3 = Rule.Require(true, "R3");
         var combined = r1 & r2 & r3;
         AssertRuleSet(combined, Operator.And, 1, r3);
         var subSet = combined.RuleSets.First();
@@ -32,9 +32,9 @@ public class RuleSet_OperatorTests
     [Fact]
     public void OR_ThreeTimeTheSame()
     {
-        var r1 = Rule.AllowOrDeny(true, "", "R1");
-        var r2 = Rule.AllowOrDeny(true, "", "R2");
-        var r3 = Rule.AllowOrDeny(true, "", "R3");
+        var r1 = Rule.Require(true, "R1");
+        var r2 = Rule.Require(true, "R2");
+        var r3 = Rule.Require(true, "R3");
         var combined = r1 | r2 | r3;
         AssertRuleSet(combined, Operator.Or, 1, r3);
         var subSet = combined.RuleSets.First();
@@ -44,9 +44,9 @@ public class RuleSet_OperatorTests
     [Fact]
     public void ORADDWithBrackets_RuleSetConbinedWitRuleByOrAndWithInverted_AppendTheRule()
     {
-        var r1 = Rule.AllowOrDeny(true, "", "R1");
-        var r2 = Rule.AllowOrDeny(true, "", "R2");
-        var r3 = Rule.AllowOrDeny(true, "", "R3");
+        var r1 = Rule.Require(true, "R1");
+        var r2 = Rule.Require(true, "R2");
+        var r3 = Rule.Require(true, "R3");
         var combined = (r1
                         | r2)
                        + r3;
@@ -59,9 +59,9 @@ public class RuleSet_OperatorTests
     [Fact]
     public void ORANDWithBrackets_RuleSetConbinedWitRuleByOrAndWithInverted_AppendTheRule()
     {
-        var r1 = Rule.AllowOrDeny(true, "", "R1");
-        var r2 = Rule.AllowOrDeny(true, "", "R2");
-        var r3 = Rule.AllowOrDeny(true, "", "R3");
+        var r1 = Rule.Require(true, "R1");
+        var r2 = Rule.Require(true, "R2");
+        var r3 = Rule.Require(true, "R3");
         var combined = (r1
                         | r2)
                        & r3;
@@ -73,9 +73,9 @@ public class RuleSet_OperatorTests
     [Fact]
     public void ORADD_RuleSetConbinedWitRuleByOrAndWithInverted_AppendTheRule()
     {
-        var r1 = Rule.AllowOrDeny(true, "", "R1");
-        var r2 = Rule.AllowOrDeny(true, "", "R2");
-        var r3 = Rule.AllowOrDeny(true, "", "R3");
+        var r1 = Rule.Require(true, "R1");
+        var r2 = Rule.Require(true, "R2");
+        var r3 = Rule.Require(true, "R3");
         var combined = r1
                        | (r2
                           + r3);
@@ -87,9 +87,9 @@ public class RuleSet_OperatorTests
     [Fact]
     public void ORAND_RuleSetConbinedWitRuleByOrAndWithInverted_AppendTheRule()
     {
-        var r1 = Rule.AllowOrDeny(true, "", "R1");
-        var r2 = Rule.AllowOrDeny(true, "", "R2");
-        var r3 = Rule.AllowOrDeny(true, "", "R3");
+        var r1 = Rule.Require(true, "R1");
+        var r2 = Rule.Require(true, "R2");
+        var r3 = Rule.Require(true, "R3");
         var combined = r1
                        | (r2
                           & r3);
@@ -101,11 +101,11 @@ public class RuleSet_OperatorTests
     [Fact]
     public void CastCombinedRulesToPolicy()
     {
-        IPolicy combined = Rule.AllowOrDeny(true)
-                           | ((Rule.AllowOrDeny(true)
-                               + Rule.AllowOrDeny(true))
-                              & Rule.AllowOrDeny(true))
-                           | Rule.AllowOrDeny(true);
+        IPolicy combined = Rule.Allow()
+                           | ((Rule.Allow()
+                               + Rule.Allow())
+                              & Rule.Allow())
+                           | Rule.Allow();
 
         Assert.NotNull(combined);
     }
@@ -113,12 +113,12 @@ public class RuleSet_OperatorTests
     [Fact]
     public void CastCombinedRuleSetsToPolicy()
     {
-        var one = Rule.AllowOrDeny(true)
-                  | Rule.AllowOrDeny(true);
-        var two = Rule.AllowOrDeny(true)
-                  + Rule.AllowOrDeny(true);
-        var three = Rule.AllowOrDeny(true)
-                    & Rule.AllowOrDeny(true);
+        var one = Rule.Allow()
+                  | Rule.Allow();
+        var two = Rule.Allow()
+                  + Rule.Allow();
+        var three = Rule.Allow()
+                    & Rule.Allow();
 
         IPolicy combined = one | two | three;
 
