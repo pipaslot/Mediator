@@ -19,7 +19,7 @@ This file documents maintainer workflows for this repo. It is not part of the pu
 
 Release notes live in [GitHub Releases](https://github.com/pipaslot/Mediator/releases), one per version — there is no changelog file to keep up to date in each PR. They are written when the release is created (see [Releasing](#releasing)), starting from the list of merged PRs that GitHub generates.
 
-- **The PR title is that list's entry**, so write it for a package consumer: one short English sentence in the imperative saying what changed ("Add HTTP GET allowlist", not "Added…" or "WIP"). No prefix convention is enforced.
+- **The PR title is that list's entry**, so write it for a package consumer: a [Conventional Commits](https://www.conventionalcommits.org/) type prefix followed by one short English sentence in the imperative saying what changed ("feat: Add HTTP GET allowlist", not "Added…" or "WIP"). Use `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `ci` or `chore`, and add `!` for a breaking change (`feat!: …`), so the notes can be grouped by type.
 - **A breaking change also updates the [Migration guide](docs/wiki/Migration-guide.md) in the same PR** — add the step to the section of the upcoming major version (create it if it doesn't exist yet). The release notes of that version then link there instead of repeating the migration.
 - The history up to 9.1.0 is archived in [docs/archive/Release-notes-and-breaking-changes.md](docs/archive/Release-notes-and-breaking-changes.md) and is no longer extended.
 
