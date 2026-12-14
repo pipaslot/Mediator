@@ -21,6 +21,7 @@ public class UnknownActionTests
     {
         await using var host = await StartHost();
         using var http = host.CreateHttpClient();
+        http.DefaultRequestHeaders.Add(MediatorConstants.ClientHeaderName, "1");
         using var content = new StringContent("{\"$type\":\"Missing.Namespace.RemovedAction, Missing.Assembly\"}", Encoding.UTF8, "application/json");
 
         var response = await http.PostAsync(MediatorConstants.Endpoint, content);

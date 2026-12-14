@@ -53,29 +53,29 @@ public class ServerMediatorOptions : BaseMediatorOptions<ServerMediatorOptions>
 
     /// <summary>
     /// Reject every POST to <see cref="BaseMediatorOptions{TBuilder}.Endpoint"/> that does not carry the
-    /// <see cref="MediatorConstants.ClientHeaderName"/> header, with <see cref="BadRequestHttpStatusCode"/>. Disabled by default.
+    /// <see cref="MediatorConstants.ClientHeaderName"/> header, with <see cref="BadRequestHttpStatusCode"/>. Enabled by default.
     /// </summary>
     /// <remarks>
     /// CSRF protection for cookie-authenticated apps. The endpoint reads the action from any POST body, including
     /// <c>text/plain</c> and <c>multipart/form-data</c>, which a malicious page can submit cross-site without a CORS preflight,
     /// and <c>SameSite=Lax</c> cookies do not stop such a request from a sibling subdomain. A custom header cannot be added
-    /// cross-site without a preflight, so requiring it closes that gap. Enable
-    /// <see cref="ClientMediatorOptions.SendClientHeader"/> in <c>AddMediatorClient</c> first; any other caller of the endpoint
-    /// (scripts, tests, other services) has to add the header too.
+    /// cross-site without a preflight, so requiring it closes that gap. <c>AddMediatorClient</c> sends the header by default
+    /// (<see cref="ClientMediatorOptions.SendClientHeader"/>); any other caller of the endpoint (scripts, tests, other
+    /// services) has to add the header too. Disable it only when such a caller cannot send the header and the endpoint is
+    /// not authenticated by cookies.
     /// HTTP GET requests are not checked: they come from plain links, cannot carry the header, and only actions allowed by
     /// <see cref="HttpGetConditions"/> run over GET.
     /// </remarks>
-    public bool RequireClientHeader { get; set; }
+    public bool RequireClientHeader { get; set; } = true;
 
     #region HTTP GET allowlist
 
     /// <summary>
     /// The HTTP GET allowlist: register conditions via <see cref="HttpGetActionAllowlist.Allow"/> deciding whether a
     /// given action instance may be invoked over HTTP GET; when multiple conditions are registered, an action is
-    /// allowed if at least one of them returns true. Empty by default, which keeps every action registered with the
-    /// mediator invocable over GET (backward compatible). Call <see cref="HttpGetActionAllowlist.Clear"/> to remove
-    /// all previously registered conditions and restore that unrestricted default - e.g. when a later configuration
-    /// step wants to correct or narrow conditions registered by an earlier one.
+    /// allowed if at least one of them returns true. Empty by default, which allows no action over GET. Call
+    /// <see cref="HttpGetActionAllowlist.Clear"/> to remove all previously registered conditions - e.g. when a later
+    /// configuration step wants to correct or narrow conditions registered by an earlier one.
     /// </summary>
     public HttpGetActionAllowlist HttpGetConditions { get; } = new();
 
