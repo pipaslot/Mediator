@@ -31,7 +31,7 @@ else
                 @* A disabled button shows no tooltip, the wrapper carries it *@
                 <span class="d-inline-block" title="@canAssign.Reason">
                     <button type="button" class="btn btn-outline-primary btn-sm" data-testid="assign"
-                            disabled="@(!canAssign.IsAllowed)"
+                            disabled="@canAssign.IsDisabled"
                             @onclick="() => Assign(ticket.Id)">Assign to me</button>
                 </span>
             }
