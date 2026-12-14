@@ -40,7 +40,7 @@ Register it with `services.AddMediator()` for in-process use, or `AddMediatorCli
 
 - New to the library? Start with [Why Pipaslot.Mediator](https://github.com/pipaslot/Mediator/wiki/1.-Why-Pipaslot.Mediator) for the reasoning and trade-offs.
 - Building a single .NET app (API, console, ...)? Go to [Quickstart: In-process usage](https://github.com/pipaslot/Mediator/wiki/3.-Quickstart-In-process-usage).
-- Building a Blazor WASM client/server app? Go to [Quickstart: Client-Server (Blazor WASM) usage](https://github.com/pipaslot/Mediator/wiki/4.-Quickstart-Client-Server-Blazor-WASM-usage), or check the runnable [Demo](Demo/) in this repo.
+- Building a Blazor WASM client/server app? Go to [Quickstart: Client-Server (Blazor WASM) usage](https://github.com/pipaslot/Mediator/wiki/4.-Quickstart-Client-Server-Blazor-WASM-usage), or check the runnable [Demo](Demo/) in this repo: a helpdesk Blazor Web App comparing the Server, WebAssembly and Auto render modes.
 - Full documentation: [Wiki](https://github.com/pipaslot/Mediator/wiki)
 - Upgrading? See [Migration guide](https://github.com/pipaslot/Mediator/wiki/Migration-guide) and the [release notes](https://github.com/pipaslot/Mediator/releases)
 - Using an AI coding assistant? The packages ship XML documentation covering when to use each type, and [llms.txt](llms.txt) indexes the wiki for tools that can fetch it.

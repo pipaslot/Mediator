@@ -1,0 +1,41 @@
+<table class="table align-middle" data-testid="ticket-table">
+    <thead>
+    <tr>
+        <th>#</th>
+        <th>Title</th>
+        <th>Owner</th>
+        <th>Assigned to</th>
+        <th>Status</th>
+        @if (Actions is not null)
+        {
+            <th></th>
+        }
+    </tr>
+    </thead>
+    <tbody>
+    @foreach (var ticket in Tickets)
+    {
+        <tr @key="ticket.Id" data-testid="ticket-row">
+            <td>@ticket.Id</td>
+            <td><a href="tickets/@ticket.Id">@ticket.Title</a></td>
+            <td>@ticket.Owner</td>
+            <td data-testid="ticket-assignee">@ticket.AssignedTo</td>
+            <td data-testid="ticket-status">@ticket.Status</td>
+            @if (Actions is not null)
+            {
+                <td class="text-end">@Actions(ticket)</td>
+            }
+        </tr>
+    }
+    </tbody>
+</table>
+
+@code {
+    [Parameter, EditorRequired]
+    public TicketListItemDto[] Tickets { get; set; } = [];
+
+    /// <summary>Optional content of the last column</summary>
+    [Parameter]
+    public RenderFragment<TicketListItemDto>? Actions { get; set; }
+
+}

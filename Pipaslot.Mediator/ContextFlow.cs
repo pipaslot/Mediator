@@ -43,6 +43,26 @@ internal class ContextFlow
     }
 
     /// <summary>
+    /// Number of contexts on the path of the current flow: 1 for a root call, more for a nested one, 0 outside of any call
+    /// </summary>
+    public int Count()
+    {
+        lock (_lock)
+        {
+            var count = 0;
+            foreach (var item in _stack)
+            {
+                if (item.FlowMark is not null && item.FlowMark.Value)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+    }
+
+    /// <summary>
     /// Get actual context which is under execution
     /// </summary>
     public MediatorContext? GetCurrent()

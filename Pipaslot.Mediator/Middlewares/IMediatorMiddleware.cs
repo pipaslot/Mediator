@@ -23,8 +23,9 @@ namespace Pipaslot.Mediator.Middlewares;
 /// Two ways to fail it, differing in what an <see cref="IMediator.ExecuteUnhandled{TResult}"/> caller receives:
 /// <c>context.AddError(...)</c> adds a message for the user and that caller gets a
 /// <see cref="MediatorUnhandledErrorException"/> carrying only the text, while <c>context.AddException(...)</c> preserves
-/// an exception that the same caller gets back with its original type, without it reaching
-/// <see cref="IMediator.Dispatch"/>/<see cref="IMediator.Execute{TResult}"/> callers. Use the first for messages written
+/// an exception that the same caller gets back with its original type, while
+/// <see cref="IMediator.Dispatch"/>/<see cref="IMediator.Execute{TResult}"/> callers get it translated like a thrown
+/// exception. Use the first for messages written
 /// for a user, the second when calling code has to branch on the cause; both set
 /// <see cref="MediatorContext.Status"/> to <see cref="ExecutionStatus.Failed"/> and both can be used together.
 /// See docs/wiki/6.-Pipelines-and-Middlewares.md and docs/wiki/6.2.-Exception-handling.md.

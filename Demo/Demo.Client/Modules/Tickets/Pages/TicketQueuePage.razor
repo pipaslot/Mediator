@@ -1,0 +1,73 @@
+@page "/queue"
+@attribute [Authorize]
+
+@* No role here on purpose: the authorization of the mediator action protects the data and explains the refusal *@
+
+<PageTitle>Agent queue</PageTitle>
+
+<h3>Agent queue</h3>
+
+<ErrorAlert Message="@_error"/>
+
+@if (_tickets is null)
+{
+    if (_error is null)
+    {
+        <p class="text-muted">Loading...</p>
+    }
+}
+else if (_tickets.Length == 0)
+{
+    <p data-testid="no-tickets">No open tickets.</p>
+}
+else
+{
+    <TicketTable Tickets="_tickets">
+        <Actions Context="ticket">
+            @* The rules come from the server with the row and are evaluated here: unavailable hides the button, denied explains why in the tooltip *@
+            @{ var canAssign = NodeFormatter.Evaluate(ticket.CanAssign); }
+            @if (canAssign.IsAvailable)
+            {
+                @* A disabled button shows no tooltip, the wrapper carries it *@
+                <span class="d-inline-block" title="@canAssign.Reason">
+                    <button type="button" class="btn btn-outline-primary btn-sm" data-testid="assign"
+                            disabled="@canAssign.IsDisabled"
+                            @onclick="() => Assign(ticket.Id)">Assign to me</button>
+                </span>
+            }
+        </Actions>
+    </TicketTable>
+}
+
+@code {
+    private TicketListItemDto[]? _tickets;
+    private string? _error;
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        var response = await Mediator.Execute(new TicketQueueQuery());
+        if (response.Success)
+        {
+            _tickets = response.Result;
+        }
+        else
+        {
+            _error = response.GetErrorMessage();
+        }
+    }
+
+    private async Task Assign(int ticketId)
+    {
+        _error = null;
+        var response = await Mediator.Dispatch(new TicketAssignCommand(ticketId));
+        if (!response.Success)
+        {
+            _error = response.GetErrorMessage();
+        }
+
+        await Load();
+    }
+
+}

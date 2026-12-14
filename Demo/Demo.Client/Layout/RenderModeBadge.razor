@@ -1,0 +1,13 @@
+<span class="badge bg-secondary" data-testid="render-mode-badge"
+      data-render-mode="@Info.RenderMode"
+      data-prerender="@(Info.Prerender ? "true" : "false")"
+      data-renderer="@RendererInfo.Name"
+      data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
+    @Info.RenderMode@(Info.Prerender ? "" : " (no prerender)") &middot; running on @RendererInfo.Name
+</span>
+
+@code {
+    [CascadingParameter]
+    private RenderModeInfo Info { get; set; } = default!;
+
+}

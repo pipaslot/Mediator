@@ -1,0 +1,56 @@
+name: PR title
+# Checks the Conventional Commits prefix of a PR title and derives the labels that
+# .github/release.yml groups the generated release notes by, so the title is the only
+# thing kept by hand (behavior-change stays manual, a title can't express it).
+# pull_request, not pull_request_target (restricted by default on public repositories):
+# a PR from a fork gets a read-only token, so it is only checked and its labels are set
+# by hand.
+on:
+  pull_request:
+    types: [opened, edited, reopened]
+    branches: [main, next]
+permissions:
+  pull-requests: write
+jobs:
+  title:
+    name: PR title prefix
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check prefix and sync labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          FROM_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |
+          re='^(feat|fix|docs|test|refactor|perf|ci|chore)(\([a-z0-9-]+\))?(!)?: .+'
+          if [[ ! "$TITLE" =~ $re ]]; then
+            echo "::error::PR title must start with a Conventional Commits prefix, e.g. 'fix: ...' or 'feat!: ...' (see CONTRIBUTING.md#release-notes)."
+            exit 1
+          fi
+          type="${BASH_REMATCH[1]}"
+          bang="${BASH_REMATCH[3]}"
+
+          declare -A want=([enhancement]=0 [bug]=0 [documentation]=0 [breaking-change]=0)
+          case "$type" in
+            feat) want[enhancement]=1 ;;
+            fix)  want[bug]=1 ;;
+            docs) want[documentation]=1 ;;
+          esac
+          [[ -n "$bang" ]] && want[breaking-change]=1
+
+          args=()
+          for label in "${!want[@]}"; do
+            has=$(jq -r --arg l "$label" 'index($l) != null' <<< "$LABELS")
+            if [[ ${want[$label]} == 1 && $has == false ]]; then args+=(--add-label "$label"); fi
+            if [[ ${want[$label]} == 0 && $has == true ]]; then args+=(--remove-label "$label"); fi
+          done
+          if (( ${#args[@]} == 0 )); then
+            exit 0
+          elif [[ "$FROM_FORK" == true ]]; then
+            echo "::notice::PR from a fork, set labels by hand: ${args[*]}"
+          else
+            gh pr edit "$PR" --repo "$REPO" "${args[@]}"
+          fi

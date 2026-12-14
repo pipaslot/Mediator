@@ -28,7 +28,13 @@ public static class ServiceCollectionExtensions
     /// returned <see cref="IMediatorConfigurator"/>; call this once per service collection.
     /// </remarks>
     /// <param name="services">The service collection to register the mediator in</param>
-    /// <param name="addContextAccessor">Register <see cref="IMediatorContextAccessor"/> and <see cref="INotificationProvider"/> needed for context accessing out of the mediator middlewares</param>
+    /// <param name="addContextAccessor">
+    /// Register <see cref="IMediatorContextAccessor"/> and <see cref="INotificationProvider"/> needed for context accessing
+    /// out of the mediator middlewares. The accessor also tracks nested calls: without it every call is a root call
+    /// (<see cref="Middlewares.MediatorContext.IsNested"/> is always false), so <c>UseWhenRootCall</c>,
+    /// <c>UseNotificationReceiver</c> and <c>UseDirectCallProtection</c> treat a nested call as a root one and notifications
+    /// of a nested call do not reach its parent. Disable it only where handlers never call the mediator again.
+    /// </param>
     public static IMediatorConfigurator AddMediator(this IServiceCollection services, bool addContextAccessor = true)
     {
         return services.AddMediator<HandlerExecutionMiddleware>(addContextAccessor);
@@ -45,7 +51,13 @@ public static class ServiceCollectionExtensions
     /// </remarks>
     /// <typeparam name="TDefaultExecutionMiddleware">Default handler executive middleware used in case when no other middleware is registered</typeparam>
     /// <param name="services">The service collection to register the mediator in</param>
-    /// <param name="addContextAccessor">Register <see cref="IMediatorContextAccessor"/> and <see cref="INotificationProvider"/> needed for context accessing out of the mediator middlewares</param>
+    /// <param name="addContextAccessor">
+    /// Register <see cref="IMediatorContextAccessor"/> and <see cref="INotificationProvider"/> needed for context accessing
+    /// out of the mediator middlewares. The accessor also tracks nested calls: without it every call is a root call
+    /// (<see cref="Middlewares.MediatorContext.IsNested"/> is always false), so <c>UseWhenRootCall</c>,
+    /// <c>UseNotificationReceiver</c> and <c>UseDirectCallProtection</c> treat a nested call as a root one and notifications
+    /// of a nested call do not reach its parent. Disable it only where handlers never call the mediator again.
+    /// </param>
     public static IMediatorConfigurator AddMediator<TDefaultExecutionMiddleware>(this IServiceCollection services, bool addContextAccessor = true)
         where TDefaultExecutionMiddleware : class, IExecutionMiddleware
     {

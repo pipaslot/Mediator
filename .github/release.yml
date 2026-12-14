@@ -1,0 +1,22 @@
+# Categories for GitHub Releases → "Generate release notes". See CONTRIBUTING.md#release-notes.
+# Labels except behavior-change are set from the PR title prefix by .github/workflows/pr-title.yml.
+changelog:
+  categories:
+    - title: Breaking changes
+      labels:
+        - breaking-change
+    - title: Behavior changes
+      labels:
+        - behavior-change
+    - title: Features
+      labels:
+        - enhancement
+    - title: Fixes
+      labels:
+        - bug
+    - title: Documentation
+      labels:
+        - documentation
+    - title: Other changes
+      labels:
+        - "*"

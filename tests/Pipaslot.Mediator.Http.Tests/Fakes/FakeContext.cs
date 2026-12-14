@@ -1,5 +1,4 @@
 ﻿using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.Authentication;
 using Microsoft.AspNetCore.Http.Features;
 using System;
 using System.Collections.Generic;
@@ -29,12 +28,9 @@ internal class FakeContext : HttpContext
 
     public override WebSocketManager WebSockets => throw new NotImplementedException();
 
-    [Obsolete]
-    public override AuthenticationManager Authentication => throw new NotImplementedException();
-
     public override ClaimsPrincipal User { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
 
-    public override IDictionary<object, object> Items
+    public override IDictionary<object, object?> Items
     {
         get => throw new NotImplementedException();
         set => throw new NotImplementedException();

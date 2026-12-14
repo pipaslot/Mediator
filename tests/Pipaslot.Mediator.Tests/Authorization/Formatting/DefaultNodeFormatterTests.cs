@@ -32,7 +32,7 @@ public class DefaultNodeFormatterTests
         var set2 = RuleSet.Create(
             Operator.Add,
             Rule.Deny("Sentence3"),
-            Rule.AllowOrDeny(true, "", "Ignored sentence because it is granted")
+            Rule.Require(true, "Ignored sentence because it is granted")
         );
         var set3 = RuleSet.Create(
             Operator.And,
@@ -136,7 +136,7 @@ public class DefaultNodeFormatterTests
     {
         var hiddenSet = RuleSet.Create(
             Operator.Or,
-            Rule.AllowOrDeny(true, "You did it!"),
+            Rule.Allow("You did it!"),
             new Rule("Claim", "A2")
         );
         var shownOrSet = RuleSet.Create(
@@ -300,4 +300,44 @@ public class DefaultNodeFormatterTests
         var reason = sut.Format(node);
         Assert.Equal(expected, reason);
     }
+
+    [Fact]
+    public void FormatReason_DeniedRule_OmitsNegativePrefix()
+    {
+        var formatter = Create(clearNegativeMessages: false);
+        var node = new RuleSet(Rule.Deny("Denied.")).Reduce();
+
+        var reason = formatter.FormatReason(node);
+
+        Assert.Equal("Denied.", reason);
+    }
+
+    [Theory]
+    [MemberData(nameof(PoliciesWithoutAppliedRule))]
+    public void FormatReason_NoRuleApplied_ReturnsNoRuleAppliedMessage(RuleSet rules)
+    {
+        var formatter = Create();
+
+        var reason = formatter.FormatReason(rules.Reduce());
+
+        Assert.Equal(formatter.NoRuleAppliedMessage, reason);
+    }
+
+    [Fact]
+    public void FormatReason_DeniedWithoutReason_StaysEmpty()
+    {
+        var formatter = Create();
+
+        var reason = formatter.FormatReason(new RuleSet(Rule.Deny()).Reduce());
+
+        Assert.Equal(string.Empty, reason);
+    }
+
+    public static TheoryData<RuleSet> PoliciesWithoutAppliedRule => new()
+    {
+        Rule.UnavailableIf(false, "Hidden.") + Rule.DenyIf(false, "Denied."),
+        Rule.UnavailableIf(false, "Hidden.") | Rule.DenyIf(false, "Denied."),
+        Rule.UnavailableIf(false, "Hidden.") & Rule.DenyIf(false, "Denied."),
+        new RuleSet(Operator.And)
+    };
 }

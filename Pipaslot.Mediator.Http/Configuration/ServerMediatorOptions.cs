@@ -1,4 +1,4 @@
-namespace Pipaslot.Mediator.Http.Configuration;
+﻿namespace Pipaslot.Mediator.Http.Configuration;
 
 /// <summary>
 /// Options of the server side of the HTTP transport, passed to
@@ -38,6 +38,34 @@ public class ServerMediatorOptions : BaseMediatorOptions<ServerMediatorOptions>
     /// <see cref="MediatorConstants.ErrorHttpStatusCode"/>.
     /// </remarks>
     public int ErrorHttpStatusCode { get; set; } = MediatorConstants.ErrorHttpStatusCode;
+
+    /// <summary>
+    /// HTTP status code returned when the request itself is invalid and is rejected before the pipeline runs: an
+    /// unreadable contract, an unknown or non-credible action type, or an action not allowed over HTTP GET.
+    /// </summary>
+    /// <remarks>
+    /// Defaults to <see cref="MediatorConstants.BadRequestHttpStatusCode"/> (400), so monitoring does not count a faulty or
+    /// outdated client as a server failure. A failure inside the pipeline (handler, middleware, authorization) uses
+    /// <see cref="ErrorHttpStatusCode"/> instead. <c>AddMediatorClient</c> reads the failure from the response body and does
+    /// not depend on either status code.
+    /// </remarks>
+    public int BadRequestHttpStatusCode { get; set; } = MediatorConstants.BadRequestHttpStatusCode;
+
+    /// <summary>
+    /// Reject every POST to <see cref="BaseMediatorOptions{TBuilder}.Endpoint"/> that does not carry the
+    /// <see cref="MediatorConstants.ClientHeaderName"/> header, with <see cref="BadRequestHttpStatusCode"/>. Disabled by default.
+    /// </summary>
+    /// <remarks>
+    /// CSRF protection for cookie-authenticated apps. The endpoint reads the action from any POST body, including
+    /// <c>text/plain</c> and <c>multipart/form-data</c>, which a malicious page can submit cross-site without a CORS preflight,
+    /// and <c>SameSite=Lax</c> cookies do not stop such a request from a sibling subdomain. A custom header cannot be added
+    /// cross-site without a preflight, so requiring it closes that gap. Enable
+    /// <see cref="ClientMediatorOptions.SendClientHeader"/> in <c>AddMediatorClient</c> first; any other caller of the endpoint
+    /// (scripts, tests, other services) has to add the header too.
+    /// HTTP GET requests are not checked: they come from plain links, cannot carry the header, and only actions allowed by
+    /// <see cref="HttpGetConditions"/> run over GET.
+    /// </remarks>
+    public bool RequireClientHeader { get; set; }
 
     #region HTTP GET allowlist
 

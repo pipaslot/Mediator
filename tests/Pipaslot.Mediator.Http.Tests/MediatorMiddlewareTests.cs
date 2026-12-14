@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Pipaslot.Mediator.Abstractions;
@@ -88,7 +88,7 @@ public class MediatorMiddlewareTests
         await sut.Invoke(context);
 
         await mediator.DidNotReceive().Dispatch(Arg.Any<IMediatorAction>(), Arg.Any<CancellationToken>());
-        Assert.Equal(MediatorConstants.ErrorHttpStatusCode, response.StatusCode);
+        Assert.Equal((int)HttpStatusCode.BadRequest, response.StatusCode);
 
         var errorMessage = Assert.Single(serialized!.Results.Cast<Notification>()).Content;
         Assert.Contains(nameof(ServerMediatorOptions.HttpGetConditions), errorMessage);
@@ -249,6 +249,50 @@ public class MediatorMiddlewareTests
 
         Assert.DoesNotContain(ThrowingMessageHandler.InternalDetail, wireContent);
         Assert.Contains(Mediator.GenericErrorMessage, wireContent);
+    }
+
+    [Fact]
+    public async Task Invoke_RequestErrorWithCustomBadRequestStatusCode_UsesCustomStatusCode()
+    {
+        var mediator = Substitute.For<IMediator>();
+        var serializer = Substitute.For<IContractSerializer>();
+        serializer.DeserializeRequest(Arg.Any<string>(), Arg.Any<ICollection<StreamContract>>())
+            .Returns(new NopMessage());
+        serializer.SerializeResponse(Arg.Any<IMediatorResponse>()).Returns("{}");
+        var services = CreateServiceProvider(mediator, serializer, configure: o =>
+        {
+            o.HttpGetConditions.Allow(_ => false);
+            o.BadRequestHttpStatusCode = 422;
+        });
+        var sut = services.GetRequiredService<MediatorMiddleware>();
+        var response = new FakeResponse();
+        var context = new FakeContext(new FakeGetRequest(_message), services, response);
+
+        await sut.Invoke(context);
+
+        Assert.Equal(422, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Invoke_RequestProcessingThrowsNonTransportException_ReturnsGenericMessage()
+    {
+        const string internalDetail = "Multipart body length limit 5242880 exceeded.";
+        var mediator = Substitute.For<IMediator>();
+        IMediatorResponse? serialized = null;
+        var serializer = Substitute.For<IContractSerializer>();
+        serializer.DeserializeRequest(Arg.Any<string>(), Arg.Any<ICollection<StreamContract>>())
+            .Returns<IMediatorAction>(_ => throw new InvalidDataException(internalDetail));
+        serializer.SerializeResponse(Arg.Do<IMediatorResponse>(r => serialized = r))
+            .Returns("{}");
+        var services = CreateServiceProvider(mediator, serializer);
+        var sut = services.GetRequiredService<MediatorMiddleware>();
+        var response = new FakeResponse();
+        var context = new FakeContext(new FakePostRequest(_message), services, response);
+
+        await sut.Invoke(context);
+
+        Assert.Equal(MediatorConstants.ErrorHttpStatusCode, response.StatusCode);
+        Assert.Equal(Mediator.GenericErrorMessage, Assert.Single(serialized!.Results.Cast<Notification>()).Content);
     }
 
     public class ThrowingMessage : IMessage;
