@@ -1,11 +1,10 @@
 using NSubstitute;
 using Pipaslot.Mediator.Http.Configuration;
 using Pipaslot.Mediator.Http.Serialization;
-using Pipaslot.Mediator.Http.Serialization.V3;
 using System.Linq;
-using static Pipaslot.Mediator.Http.Tests.Serialization.V3.JsonContractSerializer_CommonTests;
+using static Pipaslot.Mediator.Http.Tests.Serialization.JsonContractSerializer_CommonTests;
 
-namespace Pipaslot.Mediator.Http.Tests.Serialization.V3;
+namespace Pipaslot.Mediator.Http.Tests.Serialization;
 
 public class JsonContractSerializer_CredibilityTests : ContractSerializer_CredibilityTestBase
 {

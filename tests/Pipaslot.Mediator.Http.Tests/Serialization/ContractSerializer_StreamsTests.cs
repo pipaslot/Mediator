@@ -1,7 +1,6 @@
 ﻿using NSubstitute;
 using Pipaslot.Mediator.Http.Configuration;
 using Pipaslot.Mediator.Http.Serialization;
-using Pipaslot.Mediator.Http.Serialization.V3;
 using System.IO;
 using System.Linq;
 using System.Text;
