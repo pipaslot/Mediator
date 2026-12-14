@@ -11,7 +11,15 @@
 /// </remarks>
 public class ClientMediatorOptions : BaseMediatorOptions<ClientMediatorOptions>
 {
-    /// <inheritdoc/>
+    /// <summary>
+    /// Register <see cref="IMediatorContextAccessor"/> and <see cref="Pipaslot.Mediator.Notifications.INotificationProvider"/>. Disabled by default on the
+    /// client: its actions run on the server, so a client call is not nested and needs no tracking.
+    /// </summary>
+    /// <remarks>
+    /// Enable it when the client runs handlers locally (<c>UseHandlerExecution</c>) that call the mediator again, or when
+    /// it needs <see cref="IMediatorFacade"/> or the context outside of a middleware. Without it every call is a root call
+    /// (<see cref="Pipaslot.Mediator.Middlewares.MediatorContext.IsNested"/> is always false).
+    /// </remarks>
     public override bool AddContextAccessor { get; set; } = false;
 
     /// <summary>
