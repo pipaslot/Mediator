@@ -17,6 +17,11 @@ internal class MediatorContextAccessor(IServiceProvider serviceProvider) : IMedi
 
     public IReadOnlyCollection<MediatorContext> ContextStack => _asyncLocal.Value?.ToArray() ?? [];
 
+    /// <summary>
+    /// Same number as <see cref="ContextStack"/> count, without allocating the array
+    /// </summary>
+    internal int Depth => _asyncLocal.Value?.Count() ?? 0;
+
     /// <returns>Amount of contexts already stored on the stack</returns>
     public int Push(MediatorContext context)
     {
