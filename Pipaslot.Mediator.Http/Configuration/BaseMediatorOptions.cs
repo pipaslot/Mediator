@@ -59,6 +59,12 @@ public abstract class BaseMediatorOptions<TBuilder> : IMediatorOptions where TBu
     /// - access the context out of mediator handler<br />
     /// Then you can set this parameter to False and you will save CPU time 70ns and avoid allocation of 380bytes per mediator call.
     /// </summary>
+    /// <remarks>
+    /// Without the accessor every call is a root call (<see cref="MediatorContext.IsNested"/> is always false), so
+    /// <c>UseWhenRootCall</c>, <c>UseNotificationReceiver</c> and <c>UseDirectCallProtection</c> treat a nested call as a
+    /// root one and notifications of a nested call do not reach its parent. Disable it on the server only where handlers
+    /// never call the mediator again.
+    /// </remarks>
     public virtual bool AddContextAccessor { get; set; } = true;
 
     #region Credible types
