@@ -9,8 +9,8 @@ namespace Demo.Server.Tests.Client.MediatorMiddlewares;
 
 /// <summary>
 /// The UI asks <c>IsAuthorized</c> for the same action repeatedly, <see cref="AuthCacheMediatorMiddleware"/> answers the
-/// repeated question from its cache. The cache key is the hash code of the action, so only a record (or a class overriding
-/// <c>GetHashCode</c>) is ever answered from it. An answer depending on the state of data, and every answer after a change of
+/// repeated question from its cache. The cache key is the action compared by <c>Equals</c>, so only a record (or a class
+/// overriding <c>Equals</c>) is ever answered from it, and two actions sharing a hash code never share a result. An answer depending on the state of data, and every answer after a change of
 /// the identity, is evaluated again. Runs in-process, the same in the browser and in a circuit.
 /// </summary>
 public class AuthCacheMediatorMiddlewareTests : IDisposable
@@ -27,8 +27,8 @@ public class AuthCacheMediatorMiddlewareTests : IDisposable
         services.AddSingleton<AuthenticationStateProvider>(_authenticationState);
         services.AddSingleton(_evaluations);
         services.AddMediator()
-            .AddActions([typeof(RecordAction), typeof(ClassAction), typeof(StateDependentAction)])
-            .AddHandlers([typeof(RecordActionHandler), typeof(ClassActionHandler), typeof(StateDependentActionHandler)])
+            .AddActions([typeof(RecordAction), typeof(ClassAction), typeof(StateDependentAction), typeof(CollidingAction)])
+            .AddHandlers([typeof(RecordActionHandler), typeof(ClassActionHandler), typeof(StateDependentActionHandler), typeof(CollidingActionHandler)])
             .AddPipelineForAuthorizationRequest(p => p.Use<AuthCacheMediatorMiddleware>());
         _services = services.BuildServiceProvider();
         _scope = _services.CreateAsyncScope();
@@ -77,6 +77,29 @@ public class AuthCacheMediatorMiddlewareTests : IDisposable
         Assert.Equal(2, _evaluations.Count);
     }
 
+    [Fact]
+    public async Task IsAuthorized_DifferentActionWithSameHashCode_EvaluatesItsOwnPolicy()
+    {
+        await Mediator.IsAuthorized(new CollidingAction(CollidingAction.AllowedId));
+
+        var result = await Mediator.IsAuthorized(new CollidingAction(2));
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public async Task IsAuthorized_CacheFull_StartsOver()
+    {
+        for (var id = 0; id <= AuthCacheMediatorMiddleware.MaxEntries; id++)
+        {
+            await Mediator.IsAuthorized(new RecordAction(id));
+        }
+
+        await Mediator.IsAuthorized(new RecordAction(0));
+
+        Assert.Equal(AuthCacheMediatorMiddleware.MaxEntries + 2, _evaluations.Count);
+    }
+
     public void Dispose()
     {
         _scope.Dispose();
@@ -110,6 +133,14 @@ public class AuthCacheMediatorMiddlewareTests : IDisposable
     }
 
     private record StateDependentAction(int Id) : IRequest<string>;
+
+    /// <summary>Every instance has the same hash code, only <c>Equals</c> tells them apart</summary>
+    private record CollidingAction(int Id) : IRequest<string>
+    {
+        public const int AllowedId = 1;
+
+        public override int GetHashCode() => 0;
+    }
 
     private static Rule IdentityRule() => new("Role", "Tester", RuleOutcome.Allow, RuleScope.Identity);
 
@@ -145,5 +176,18 @@ public class AuthCacheMediatorMiddlewareTests : IDisposable
         }
 
         public Task<string> Handle(StateDependentAction action, CancellationToken cancellationToken) => Task.FromResult("state");
+    }
+
+    private class CollidingActionHandler(PolicyEvaluations evaluations)
+        : IRequestHandler<CollidingAction, string>, IHandlerAuthorization<CollidingAction>
+    {
+        public IPolicy Authorize(CollidingAction action)
+        {
+            evaluations.Count++;
+            var outcome = action.Id == CollidingAction.AllowedId ? RuleOutcome.Allow : RuleOutcome.Deny;
+            return new RuleSet(new Rule("Role", "Tester", outcome, RuleScope.Identity));
+        }
+
+        public Task<string> Handle(CollidingAction action, CancellationToken cancellationToken) => Task.FromResult("colliding");
     }
 }
