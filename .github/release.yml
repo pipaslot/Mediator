@@ -1,0 +1,12 @@
+# Categories for GitHub Releases → "Generate release notes". See CONTRIBUTING.md#release-notes.
+changelog:
+  categories:
+    - title: Breaking changes
+      labels:
+        - breaking-change
+    - title: Behavior changes
+      labels:
+        - behavior-change
+    - title: Other changes
+      labels:
+        - "*"
