@@ -1,0 +1,11 @@
+@* Failures are rendered from the response, because in-process calls do not raise error notifications *@
+@if (!string.IsNullOrEmpty(Message))
+{
+    <div class="alert alert-danger" role="alert" data-testid="error">@Message</div>
+}
+
+@code {
+    [Parameter]
+    public string? Message { get; set; }
+
+}

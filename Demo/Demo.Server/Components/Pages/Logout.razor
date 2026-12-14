@@ -1,0 +1,29 @@
+@page "/Account/Logout"
+@attribute [ExcludeFromInteractiveRouting]
+@using Microsoft.AspNetCore.Authentication
+@using Demo.Server.Identity
+@inject NavigationManager Navigation
+@inject UserSessionStore Sessions
+
+<PageTitle>Sign out</PageTitle>
+
+<h3>Sign out</h3>
+
+<form method="post" @formname="logout" @onsubmit="SignOut">
+    <AntiforgeryToken/>
+    <button type="submit" class="btn btn-primary">Sign out</button>
+</form>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    private async Task SignOut()
+    {
+        // Revoked on the server too: other tabs, their circuits and any copy of the cookie lose the identity
+        Sessions.Revoke(HttpContext.User);
+        await HttpContext.SignOutAsync();
+        Navigation.NavigateTo("/", forceLoad: true);
+    }
+
+}

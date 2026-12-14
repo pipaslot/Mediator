@@ -37,7 +37,7 @@ internal class FakePostRequest : HttpRequest
     }
 
     public override long? ContentLength { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
-    public override string ContentType { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
+    public override string? ContentType { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
     public override Stream Body { get; set; }
 
     public override bool HasFormContentType => false;

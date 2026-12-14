@@ -61,6 +61,10 @@ jobs:
           --settings tests/Pipaslot.Mediator.Analyzers.Tests/coverage.runsettings
           --results-directory ./coverage/analyzers
 
+      - name: Test Demo configuration
+        # No coverage: it measures the Demo, not the library
+        run: dotnet test tests/Demo.Server.Tests
+
       - name: Test release scripts
         run: pwsh -NoProfile -File scripts/ship-analyzer-rules.Tests.ps1
 

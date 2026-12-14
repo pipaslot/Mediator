@@ -1,0 +1,46 @@
+﻿<Spinner Show="_show"/>
+@using Pipaslot.Mediator.Middlewares
+@implements IDisposable
+@inject IServiceProvider Services;
+
+@code {
+    private bool _show;
+
+    /// <summary>
+    /// Optional, so the layout works also in a host which does not register the middleware
+    /// </summary>
+    private ActionEventsMiddleware? _actionEvents;
+
+    protected override void OnInitialized()
+    {
+        _actionEvents = Services.GetService<ActionEventsMiddleware>();
+        if (_actionEvents is not null)
+        {
+            _actionEvents.ProcessingStarted += OnStarted;
+            _actionEvents.ProcessingCompleted += OnFinished;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_actionEvents is not null)
+        {
+            _actionEvents.ProcessingStarted -= OnStarted;
+            _actionEvents.ProcessingCompleted -= OnFinished;
+        }
+    }
+
+    private void OnStarted(object? sender, EventArgs args)
+    {
+        _show = true;
+        // The event comes from outside of the renderer's synchronization context when running on the server
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnFinished(object? sender, EventArgs args)
+    {
+        _show = false;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+}

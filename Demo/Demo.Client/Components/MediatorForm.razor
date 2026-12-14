@@ -1,0 +1,89 @@
+@using Blazilla
+@typeparam TModel where TModel : class
+
+@* Validates the model by its FluentValidation validator from Contracts (registered by AddContractValidators) and only
+   then calls Send. The server validates the same rules again, so a failed response is shown here too. *@
+<EditForm EditContext="_editContext" OnSubmit="Submit" class="@Class">
+    <FluentValidator/>
+    @if (_errors.Length > 0)
+    {
+        <div class="alert alert-danger" role="alert" data-testid="error">
+            @foreach (var error in _errors)
+            {
+                <div>@error</div>
+            }
+        </div>
+    }
+    <fieldset disabled="@(Disabled || _submitting)">
+        @ChildContent
+    </fieldset>
+</EditForm>
+
+@code {
+    private EditContext? _editContext;
+    private string[] _errors = [];
+    private bool _submitting;
+
+    /// <summary>The form binds to the model, a new instance resets the form</summary>
+    [Parameter, EditorRequired]
+    public TModel Model { get; set; } = null!;
+
+    /// <summary>Sends the valid model through the mediator. A failure of the returned response is shown in the form.</summary>
+    [Parameter, EditorRequired]
+    public Func<Task<IMediatorResponse>> Send { get; set; } = null!;
+
+    /// <summary>
+    /// Called after a successful <see cref="Send"/>. An event callback, so the page renders again when it finishes.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnSuccess { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (_editContext?.Model != Model)
+        {
+            _editContext = new EditContext(Model);
+            _errors = [];
+        }
+    }
+
+    private async Task Submit(EditContext editContext)
+    {
+        _errors = [];
+        // Asynchronous, so that also the asynchronous rules (MustAsync) of the validator run before sending
+        if (!await editContext.ValidateAsync())
+        {
+            return;
+        }
+
+        _submitting = true;
+        IMediatorResponse response;
+        try
+        {
+            response = await Send();
+        }
+        finally
+        {
+            _submitting = false;
+        }
+
+        if (response.Success)
+        {
+            await OnSuccess.InvokeAsync();
+        }
+        else
+        {
+            _errors = response.GetErrorMessages().ToArray();
+        }
+    }
+
+}

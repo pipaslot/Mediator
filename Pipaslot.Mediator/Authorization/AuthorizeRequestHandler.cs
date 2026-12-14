@@ -29,12 +29,6 @@ public class AuthorizeRequestHandler(IServiceProvider services, INodeFormatter f
         var handlerExecutor = services.GetHandlerExecutor(configurator.ReflectionCache, actionType);
         var handlers = handlerExecutor.GetHandlers(services);
         var policyResult = await PolicyResolver.GetPolicyRules(services, action.Action, handlers, cancellationToken).ConfigureAwait(false);
-        var rootNode = policyResult.Reduce();
-        var reason = formatter.Format(rootNode);
-        var accessType = rootNode.Outcome.ToAccessType();
-        return new AuthorizeRequestResponse
-        {
-            Access = accessType, Reason = reason, IsIdentityStatic = policyResult.RulesRecursive.All(r => r.Scope == RuleScope.Identity)
-        };
+        return formatter.Evaluate(policyResult);
     }
 }

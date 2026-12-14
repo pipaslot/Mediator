@@ -64,18 +64,14 @@ internal class ContractSerializerTypeHelper
 
     internal static Type GetType(string type)
     {
-        var queryType = Type.GetType(type);
-        if (queryType == null)
-        {
-            queryType = Type.GetType(GetTypeWithoutAssembly(type));
-            if (queryType == null)
-            {
-                throw new Exception(
-                    $"Can not recognize type {type} from received response. Ensure that type returned and serialized on server is available/referenced on client as well.");
-            }
-        }
+        return TryGetType(type)
+               ?? throw new Exception(
+                   $"Can not recognize type {type} from received response. Ensure that type returned and serialized on server is available/referenced on client as well.");
+    }
 
-        return queryType;
+    internal static Type? TryGetType(string type)
+    {
+        return Type.GetType(type) ?? Type.GetType(GetTypeWithoutAssembly(type));
     }
 
     /// <summary>

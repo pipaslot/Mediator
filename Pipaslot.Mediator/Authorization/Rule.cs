@@ -1,4 +1,5 @@
 ﻿using System;
+using Pipaslot.Mediator.Authorization.Serialization;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,6 +10,7 @@ namespace Pipaslot.Mediator.Authorization;
 /// Rule and RuleImpact can lead in three different states: Unavailable, Deny, Allow
 /// Default state is Deny. This state is applied also when no rule was defined.
 /// </summary>
+[JsonConverter(typeof(RuleJsonConverter))]
 public class Rule : IPolicy
 {
     /// <summary>
@@ -84,7 +86,7 @@ public class Rule : IPolicy
     /// <summary>
     /// Create a rule/policy depending on the state of the application and provide feedback to the user
     /// </summary>
-    /// <param name="reason">Text stating the fact that holds true when access is granted (e.g. "Is member of area"). Often left empty, since a successful check rarely needs explaining.</param>
+    /// <param name="reason">Text stating the fact that holds true when access is granted (e.g. "Is the assigned agent of the ticket"). Often left empty, since a successful check rarely needs explaining.</param>
     /// <returns>Rule with Allow outcome</returns>
     public static Rule Allow(string reason = "")
     {
@@ -94,7 +96,7 @@ public class Rule : IPolicy
     /// <summary>
     /// Create a rule/policy depending on the state of the application and provide feedback to the user
     /// </summary>
-    /// <param name="reason">Text stating the requirement needed to pass, phrased as an actionable statement (e.g. "Must be a member of area 5"), consistent with the style used by built-in rules such as RolePolicy ("Role 'X' is required.").</param>
+    /// <param name="reason">Text stating the requirement needed to pass, phrased as an actionable statement (e.g. "Must be the assigned agent of the ticket"), consistent with the style used by built-in rules such as RolePolicy ("Role 'X' is required.").</param>
     /// <returns>Rule with Deny outcome</returns>
     public static Rule Deny(string reason = "")
     {
@@ -104,7 +106,7 @@ public class Rule : IPolicy
     /// <summary>
     /// Create a rule/policy depending on the state of the application and provide feedback to the user
     /// </summary>
-    /// <param name="reason">Text stating the requirement needed for the operation to become available, phrased as an actionable statement (e.g. "Must have a Pro subscription"), the same way a Deny reason would be.</param>
+    /// <param name="reason">Text stating the requirement needed for the operation to become available, phrased as an actionable statement (e.g. "The ticket must be open"), the same way a Deny reason would be.</param>
     /// <returns>Rule with Undefined outcome</returns>
     public static Rule Unavailable(string reason = "")
     {
@@ -115,7 +117,12 @@ public class Rule : IPolicy
     /// Create a rule/policy depending on the state of the application and provide feedback to the user
     /// </summary>
     /// <param name="condition">Condition</param>
-    /// <param name="reason">Reason applied when condition is TRUE, i.e. when the rule allows the operation. Should state the fact that holds true (e.g. "Is member of area"); often left empty since a successful check rarely needs explaining.</param>
+    /// <remarks>
+    /// Typically an override combined with | (e.g. an extended permission that bypasses the regular rules), where an Ignored rule is skipped.
+    /// When it decides, its reason becomes <see cref="AuthorizeRequestResponse.Reason"/> returned by <c>IMediator.Authorize</c> and
+    /// <c>INodeFormatter.Evaluate</c>, so the UI can explain why the user may perform an operation the regular rules would refuse.
+    /// </remarks>
+    /// <param name="reason">Reason applied when condition is TRUE, i.e. when the rule allows the operation. Should state the fact that holds true (e.g. "Users with extended permission can edit any ticket at any time.").</param>
     /// <returns>Returns Allow if the condition is true, otherwise returns Ignored</returns>
     public static Rule AllowIf(bool condition, string reason = "")
     {
@@ -128,7 +135,7 @@ public class Rule : IPolicy
     /// Create a rule/policy depending on the state of the application and provide feedback to the user
     /// </summary>
     /// <param name="condition">Condition</param>
-    /// <param name="reason">Reason applied when condition is TRUE, i.e. when the rule denies the operation. Should state the requirement needed to pass, phrased as an actionable statement (e.g. "Must be a member of area 5"), consistent with the style used by built-in rules such as RolePolicy ("Role 'X' is required.").</param>
+    /// <param name="reason">Reason applied when condition is TRUE, i.e. when the rule denies the operation. Should state the requirement needed to pass, phrased as an actionable statement (e.g. "Must be the assigned agent of the ticket"), consistent with the style used by built-in rules such as RolePolicy ("Role 'X' is required.").</param>
     /// <returns>Returns Deny if the condition is true, otherwise returns Ignored</returns>
     public static Rule DenyIf(bool condition, string reason = "")
     {
@@ -141,7 +148,7 @@ public class Rule : IPolicy
     /// Create Rule/Policy depending on application state
     /// </summary>
     /// <param name="condition">Condition</param>
-    /// <param name="reason">Reason applied when condition is TRUE, i.e. when the rule makes the operation unavailable. Should state the requirement needed for it to become available, phrased as an actionable statement (e.g. "Must have a Pro subscription"), the same way a Deny reason would be.</param>
+    /// <param name="reason">Reason applied when condition is TRUE, i.e. when the rule makes the operation unavailable. Should state the requirement needed for it to become available, phrased as an actionable statement (e.g. "The ticket must be open"), the same way a Deny reason would be.</param>
     /// <returns>Returns Unavailable if the condition is true, otherwise returns Ignored</returns>
     public static Rule UnavailableIf(bool condition, string reason = "")
     {
@@ -151,12 +158,54 @@ public class Rule : IPolicy
     }
 
     /// <summary>
+    /// Rule that always decides: Allow when <paramref name="condition"/> holds, otherwise Deny with <paramref name="reason"/>.
+    /// </summary>
+    /// <remarks>
+    /// The condition states what must hold for the operation to be permitted, the reason states that requirement for the user.
+    /// Use <see cref="RequireAvailable"/> when an unmet condition means the operation does not apply in the current state (hidden in the UI)
+    /// rather than that the user is not permitted to do it (disabled in the UI).
+    /// Unlike <see cref="DenyIf"/>, which resolves to Ignored when its condition is false, this rule never resolves to Ignored,
+    /// so it can be combined with &amp;, where an Ignored rule counts as denied.
+    /// </remarks>
+    /// <example><code>Rule.Require(user.IsStaff(), "Only the staff can escalate a ticket.")</code></example>
+    /// <param name="condition">What must hold for the operation to be permitted.</param>
+    /// <param name="reason">Reason applied when condition is FALSE. Should state the requirement needed to pass, phrased as an actionable statement (e.g. "Must be the assigned agent of the ticket"), consistent with the style used by built-in rules such as RolePolicy ("Role 'X' is required.").</param>
+    /// <returns>Returns Allow if the condition is true, otherwise returns Deny</returns>
+    public static Rule Require(bool condition, string reason)
+    {
+        return new Rule(
+            condition ? RuleOutcome.Allow : RuleOutcome.Deny,
+            condition ? string.Empty : reason);
+    }
+
+    /// <summary>
+    /// Rule that always decides: Allow when <paramref name="condition"/> holds, otherwise Unavailable with <paramref name="reason"/>.
+    /// </summary>
+    /// <remarks>
+    /// The condition states what must hold for the operation to be available in the current state, the reason states that requirement for the user.
+    /// Use <see cref="Require"/> when an unmet condition means the user is not permitted to do the operation.
+    /// Unlike <see cref="UnavailableIf"/>, which resolves to Ignored when its condition is false, this rule never resolves to Ignored,
+    /// so it can be combined with &amp;, where an Ignored rule counts as denied.
+    /// </remarks>
+    /// <example><code>Rule.RequireAvailable(ticket.Status != TicketStatus.Closed, "The ticket is closed.")</code></example>
+    /// <param name="condition">What must hold for the operation to be available.</param>
+    /// <param name="reason">Reason applied when condition is FALSE. Should state the requirement needed for the operation to become available, phrased as an actionable statement (e.g. "The ticket must be open"), the same way a Deny reason would be.</param>
+    /// <returns>Returns Allow if the condition is true, otherwise returns Unavailable</returns>
+    public static Rule RequireAvailable(bool condition, string reason)
+    {
+        return new Rule(
+            condition ? RuleOutcome.Allow : RuleOutcome.Unavailable,
+            condition ? string.Empty : reason);
+    }
+
+    /// <summary>
     /// Create a rule/policy depending on the state of the application and provide feedback to the user
     /// </summary>
     /// <param name="condition">Condition</param>
-    /// <param name="allowReason">Reason applied when condition is TRUE. Should state the fact that holds true (e.g. "Is member of area"); often left empty since a successful check rarely needs explaining.</param>
-    /// <param name="denyReason">Reason applied when condition is FALSE. Should state the requirement needed to pass, phrased as an actionable statement (e.g. "Must be a member of area 5"), consistent with the style used by built-in rules such as RolePolicy ("Role 'X' is required.").</param>
+    /// <param name="allowReason">Reason applied when condition is TRUE. Should state the fact that holds true (e.g. "Is the assigned agent of the ticket"); often left empty since a successful check rarely needs explaining.</param>
+    /// <param name="denyReason">Reason applied when condition is FALSE. Should state the requirement needed to pass, phrased as an actionable statement (e.g. "Must be the assigned agent of the ticket"), consistent with the style used by built-in rules such as RolePolicy ("Role 'X' is required.").</param>
     /// <returns>Returns Allow if the condition is true, otherwise returns Deny</returns>
+    [Obsolete("Use Rule.Require(condition, reason). Will be removed in version 11.")]
     public static Rule AllowOrDeny(bool condition, string allowReason = "", string denyReason = "")
     {
         return new Rule(
@@ -168,9 +217,10 @@ public class Rule : IPolicy
     /// Create a rule/policy depending on the state of the application and provide feedback to the user
     /// </summary>
     /// <param name="condition">Condition</param>
-    /// <param name="denyReason">Reason applied when condition is TRUE. Should state the requirement needed to pass, phrased as an actionable statement (e.g. "Must be a member of area 5"), consistent with the style used by built-in rules such as RolePolicy ("Role 'X' is required.").</param>
-    /// <param name="allowReason">Reason applied when condition is FALSE. Should state the fact that holds true (e.g. "Is member of area"); often left empty since a successful check rarely needs explaining.</param>
+    /// <param name="denyReason">Reason applied when condition is TRUE. Should state the requirement needed to pass, phrased as an actionable statement (e.g. "Must be the assigned agent of the ticket"), consistent with the style used by built-in rules such as RolePolicy ("Role 'X' is required.").</param>
+    /// <param name="allowReason">Reason applied when condition is FALSE. Should state the fact that holds true (e.g. "Is the assigned agent of the ticket"); often left empty since a successful check rarely needs explaining.</param>
     /// <returns>Returns Deny if the condition is true, otherwise returns Allow</returns>
+    [Obsolete("Use Rule.Require(!condition, reason). Will be removed in version 11.")]
     public static Rule DenyOrAllow(bool condition, string denyReason = "", string allowReason = "")
     {
         return new Rule(

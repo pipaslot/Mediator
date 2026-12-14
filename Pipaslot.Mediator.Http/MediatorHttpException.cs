@@ -17,9 +17,21 @@ namespace Pipaslot.Mediator.Http;
 /// <param name="innerException">Underlying exception, e.g. the JSON parsing error.</param>
 public class MediatorHttpException(string message, Exception? innerException = null) : Exception(message, innerException)
 {
+    /// <summary>
+    /// The request itself is at fault (unreadable contract, unknown or untrusted action type, GET not allowed), as opposed
+    /// to a server misconfiguration. The server answers such failures with
+    /// <see cref="Configuration.ServerMediatorOptions.BadRequestHttpStatusCode"/>.
+    /// </summary>
+    internal bool IsRequestError { get; private init; }
+
+    /// <summary>
+    /// Status code answering this failure, overriding <see cref="Configuration.ServerMediatorOptions.BadRequestHttpStatusCode"/>.
+    /// </summary>
+    internal int? StatusCode { get; private init; }
+
     internal static MediatorHttpException CreateForInvalidRequest(string? content, Exception? innerException = null)
     {
-        return new MediatorHttpException($"Request body '{content}' is not valid JSON contract expected by the mediator.", innerException);
+        return new MediatorHttpException($"Request body '{content}' is not valid JSON contract expected by the mediator.", innerException) { IsRequestError = true };
     }
 
     internal static MediatorHttpException CreateForInvalidResponse(string? content, Exception? innerException = null)
@@ -34,13 +46,14 @@ public class MediatorHttpException(string message, Exception? innerException = n
 
     internal static MediatorHttpException CreateForUnrecognizedType(string objectName)
     {
-        return new MediatorHttpException($"Can not recognize type {objectName}.");
+        return new MediatorHttpException(
+            $"Can not recognize type {objectName}. The client and the server may be running different versions of the shared contracts, e.g. a cached client after a deployment.") { IsRequestError = true };
     }
 
     internal static MediatorHttpException CreateForUnregisteredActionType(Type queryType)
     {
         return new MediatorHttpException(
-            $"Received action type {queryType.FullName} does not belongs into trusted Marker Assemblies registered in mediator configuration via {nameof(IMediatorConfigurator.AddActionsFromAssembly)} or {nameof(IMediatorConfigurator.AddActionsFromAssemblyOf)}.");
+            $"Received action type {queryType.FullName} does not belongs into trusted Marker Assemblies registered in mediator configuration via {nameof(IMediatorConfigurator.AddActionsFromAssembly)} or {nameof(IMediatorConfigurator.AddActionsFromAssemblyOf)}.") { IsRequestError = true };
     }
 
     internal static MediatorHttpException CreateForUnregisteredResultType(Type resultType)
@@ -52,7 +65,7 @@ public class MediatorHttpException(string message, Exception? innerException = n
     internal static MediatorHttpException CreateForNonContractType(Type queryType)
     {
         return new MediatorHttpException(
-            $"Received contract type {queryType.FullName} does not implements interface {nameof(IMediatorAction)} and is not specified in CredibleResultAssemblies neither CredibleResultTypes.");
+            $"Received contract type {queryType.FullName} does not implements interface {nameof(IMediatorAction)} and is not specified in CredibleResultAssemblies neither CredibleResultTypes.") { IsRequestError = true };
     }
 
     internal static MediatorHttpException CreateForNotConstructableJsonConverter()
@@ -67,11 +80,31 @@ public class MediatorHttpException(string message, Exception? innerException = n
             $"Only one handler in the call chain may forward a {nameof(IMediatorHttpResult)} as its own result.");
     }
 
+    internal static MediatorHttpException CreateForMissingClientHeader()
+    {
+        return new MediatorHttpException(
+            $"The request does not carry the {MediatorConstants.ClientHeaderName} header required by the server. Enable ClientMediatorOptions.SendClientHeader in AddMediatorClient.")
+        {
+            IsRequestError = true
+        };
+    }
+
+    internal static MediatorHttpException CreateForRequestBodyTooLarge(long? limit)
+    {
+        var limitText = limit is null ? "the limit" : $"the limit of {limit} bytes";
+        return new MediatorHttpException(
+            $"The request body exceeds {limitText} accepted by the server. Raise MaxRequestBodySize of the server (Kestrel or IIS) to accept larger uploads.")
+        {
+            IsRequestError = true,
+            StatusCode = (int)System.Net.HttpStatusCode.RequestEntityTooLarge
+        };
+    }
+
     internal static MediatorHttpException CreateForActionNotAllowedOverHttpGet(Type actionType)
     {
         return new MediatorHttpException(
             $"Action {actionType.FullName} is not allowed to be invoked over HTTP GET. Allow it via " +
             $"{nameof(Configuration.ServerMediatorOptions.HttpGetConditions)}.{nameof(Configuration.HttpGetActionAllowlist.Allow)} only if it is safe to trigger " +
-            "from a plain hyperlink or embedded resource (GET requests can be triggered cross-site without the caller's consent).");
+            "from a plain hyperlink or embedded resource (GET requests can be triggered cross-site without the caller's consent).") { IsRequestError = true };
     }
 }

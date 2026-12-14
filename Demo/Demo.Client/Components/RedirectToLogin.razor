@@ -1,0 +1,7 @@
+@inject NavigationManager Navigation
+
+@code {
+    // A full page load, the sign in page is static SSR outside of the circuit or the WebAssembly runtime
+    protected override void OnInitialized() => Navigation.NavigateTo("Account/Login", forceLoad: true);
+
+}

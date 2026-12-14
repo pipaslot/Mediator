@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Pipaslot.Mediator.Abstractions;
 using Pipaslot.Mediator.Authorization;
+using Pipaslot.Mediator.Authorization.Formatting;
 using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
@@ -48,6 +49,17 @@ public class AuthorizationTests
         var ex = await Assert.ThrowsAsync<AuthorizationRuleNotMetException>(() => sut.DispatchUnhandled(new SecuredMessage()));
 
         Assert.Equal(AuthorizationExceptionTypes.RuleNotMet, ex.Type);
+    }
+
+    [Fact]
+    public async Task Authorize_PrincipalMissingRequiredRole_ReasonOmitsExceptionMessagePrefix()
+    {
+        var (sut, accessor) = CreateMediator();
+        accessor.Principal = CreatePrincipal(ClaimTypes.Role, "Guest");
+
+        var response = await sut.Authorize(new SecuredMessage());
+
+        Assert.DoesNotContain(new DefaultNodeFormatter().NegativeOutcomeMessagePrefix.Trim(), response.Reason);
     }
 
     [Fact]

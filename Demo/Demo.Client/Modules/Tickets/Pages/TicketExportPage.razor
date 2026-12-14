@@ -1,0 +1,13 @@
+@page "/export"
+@attribute [Authorize]
+@using Pipaslot.Mediator.Http
+@inject IMediatorUrlFormatter UrlFormatter
+
+<PageTitle>Export</PageTitle>
+
+<h3>Export</h3>
+
+<p>A plain link calling a mediator request over HTTP GET. The file contains the tickets you can see.</p>
+
+@* The download attribute also keeps the Blazor router from handling the link *@
+<a class="btn btn-primary" href="@UrlFormatter.FormatHttpGet(new TicketExportQuery())" download="tickets.csv" data-testid="export-csv">Download CSV</a>

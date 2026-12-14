@@ -159,6 +159,60 @@ public static class MiddlewareRegistratorExtensions
 
     #endregion
 
+    #region UseWhenRootCall
+
+    /// <summary>
+    /// Register middlewares applied only to the root call, the outermost mediator call. A call made from a handler or
+    /// a middleware of another call (<see cref="MediatorContext.IsNested"/>) skips them.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// For a middleware which belongs to the boundary of the application rather than to every action: a UI concern such
+    /// as cancellation on navigation or a loading indicator, which must not stop or report a nested call running inside
+    /// a command. A middleware which reads <see cref="MediatorContext.IsNested"/> itself needs no branch.
+    /// </para>
+    /// <para>
+    /// Nesting is tracked by <see cref="IMediatorContextAccessor"/>. Without it (<c>AddMediator(addContextAccessor: false)</c>,
+    /// or the HTTP client without its <c>AddContextAccessor</c> option) every call is a root call, the same as for
+    /// <see cref="MediatorContext.IsNested"/>.
+    /// </para>
+    /// </remarks>
+    /// <param name="configurator">The pipeline to add the branch to</param>
+    /// <param name="subMiddlewares">Middlewares applied to root calls</param>
+    public static IMiddlewareRegistrator UseWhenRootCall(this IMiddlewareRegistrator configurator, Action<IMiddlewareRegistrator> subMiddlewares)
+    {
+        return configurator.UseWhen((_, services) => IsRootCall(services), subMiddlewares);
+    }
+
+    /// <summary>
+    /// Register a middleware applied only to the root call, the outermost mediator call. A call made from a handler or
+    /// a middleware of another call (<see cref="MediatorContext.IsNested"/>) skips it.
+    /// </summary>
+    /// <remarks>
+    /// Shorthand for <see cref="UseWhenRootCall(IMiddlewareRegistrator, Action{IMiddlewareRegistrator})"/> with a single
+    /// scoped middleware.
+    /// </remarks>
+    /// <typeparam name="TMiddleware">Middleware type</typeparam>
+    /// <param name="configurator">The pipeline to add the middleware to</param>
+    public static IMiddlewareRegistrator UseWhenRootCall<TMiddleware>(this IMiddlewareRegistrator configurator)
+        where TMiddleware : IMediatorMiddleware
+    {
+        return configurator.UseWhenRootCall(m => m.Use<TMiddleware>());
+    }
+
+    private static bool IsRootCall(IServiceProvider services)
+    {
+        // The context of the running call is already on the stack when the pipeline is collected
+        return services.GetService<IMediatorContextAccessor>() switch
+        {
+            null => true,
+            MediatorContextAccessor accessor => accessor.Depth <= 1,
+            var accessor => accessor.ContextStack.Count <= 1
+        };
+    }
+
+    #endregion
+
     /// <summary>
     /// Register <see cref="HandlerExecutionMiddleware"/>, which runs the action's handlers and never calls the rest of the
     /// pipeline.
@@ -199,6 +253,10 @@ public static class MiddlewareRegistratorExtensions
     /// Register <see cref="NotificationReceiverMiddleware"/>, which passes the notifications in the results of every
     /// action to the subscribers of <see cref="INotificationReceiver.NotificationReceived"/>.
     /// </summary>
+    /// <remarks>
+    /// It may run for nested calls too: only the root call raises, so a notification of a nested call is raised once and
+    /// one with <see cref="Notification.StopPropagation"/> is not raised. No <c>UseWhen</c> limiting it to root calls is needed.
+    /// </remarks>
     public static IMiddlewareRegistrator UseNotificationReceiver(this IMiddlewareRegistrator config)
     {
         return config.Use<NotificationReceiverMiddleware>();

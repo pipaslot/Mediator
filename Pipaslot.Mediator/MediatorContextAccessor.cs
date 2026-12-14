@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-using Pipaslot.Mediator.Middlewares;
+﻿using Pipaslot.Mediator.Middlewares;
 using Pipaslot.Mediator.Notifications;
 using System;
 using System.Collections.Generic;
@@ -17,6 +16,11 @@ internal class MediatorContextAccessor(IServiceProvider serviceProvider) : IMedi
     public MediatorContext? Context => _asyncLocal.Value?.GetCurrent();
 
     public IReadOnlyCollection<MediatorContext> ContextStack => _asyncLocal.Value?.ToArray() ?? [];
+
+    /// <summary>
+    /// Same number as <see cref="ContextStack"/> count, without allocating the array
+    /// </summary>
+    internal int Depth => _asyncLocal.Value?.Count() ?? 0;
 
     /// <returns>Amount of contexts already stored on the stack</returns>
     public int Push(MediatorContext context)
@@ -38,8 +42,7 @@ internal class MediatorContextAccessor(IServiceProvider serviceProvider) : IMedi
         if (Context is null)
         {
             // Notification provider is called independently of the mediator
-            var messageReceiver = serviceProvider.GetService<NotificationReceiverMiddleware>();
-            messageReceiver?.SendNotifications(notification); //TODO: log warning as the notification can be lost when the service is not available
+            NotificationReceiverDelivery.Send(serviceProvider, notification);
         }
         else
         {
