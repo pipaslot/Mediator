@@ -72,7 +72,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<ICredibleProvider, NopCredibleProvider>();
         }
 
-        services.AddSingleton<IContractSerializer, Serialization.V3.JsonContractSerializer>();
+        services.AddSingleton<IContractSerializer, Serialization.JsonContractSerializer>();
 
         services.AddScoped<IMediatorUrlFormatter, THttpClientExecutionMiddleware>();
         return services.AddMediator<THttpClientExecutionMiddleware>(addContextAccessor: options.AddContextAccessor);
@@ -115,7 +115,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<ICredibleProvider, NopCredibleProvider>();
         }
 
-        services.AddSingleton<IContractSerializer, Serialization.V3.JsonContractSerializer>();
+        services.AddSingleton<IContractSerializer, Serialization.JsonContractSerializer>();
         
         var config = services.AddMediator(addContextAccessor: options.AddContextAccessor);
 

@@ -1,6 +1,6 @@
 ﻿using BenchmarkDotNet.Attributes;
 using Pipaslot.Mediator.Http.Configuration;
-using Pipaslot.Mediator.Http.Serialization.V3;
+using Pipaslot.Mediator.Http.Serialization;
 using System.Text.Json;
 
 namespace Pipaslot.Mediator.Benchmarks;
