@@ -1,14 +1,14 @@
 using NSubstitute;
 using Pipaslot.Mediator.Http.Configuration;
 using Pipaslot.Mediator.Http.Serialization;
-using Pipaslot.Mediator.Http.Serialization.V3.Converters;
+using Pipaslot.Mediator.Http.Serialization.Converters;
 using System;
 using System.Collections;
 using System.IO;
 using System.Text;
 using System.Text.Json;
 
-namespace Pipaslot.Mediator.Http.Tests.Serialization.V3.Converters;
+namespace Pipaslot.Mediator.Http.Tests.Serialization.Converters;
 
 public class InterfaceConverterTests
 {

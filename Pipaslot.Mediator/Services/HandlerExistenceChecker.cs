@@ -14,8 +14,7 @@ namespace Pipaslot.Mediator.Services;
 /// <remarks>
 /// Not meant to be constructed by applications; resolve <see cref="IHandlerExistenceChecker"/> instead.
 /// </remarks>
-[Obsolete("Infrastructure type that will become internal in 10.0. Resolve IHandlerExistenceChecker from the service provider instead.")]
-public class HandlerExistenceChecker(IServiceProvider serviceProvider, IActionTypeProvider actionTypeProvider) : IHandlerExistenceChecker
+internal class HandlerExistenceChecker(IServiceProvider serviceProvider, IActionTypeProvider actionTypeProvider) : IHandlerExistenceChecker
 
 {
     /// <summary>

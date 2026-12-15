@@ -111,7 +111,7 @@ A pub/sub side channel layered on the same pipeline: handlers can raise `Notific
 
 ### Serialization (`Pipaslot.Mediator.Http/Serialization/`)
 
-`Serialization/V3/JsonContractSerializer` is the current (System.Text.Json-based) wire format; converters under `V3/Converters/` handle polymorphic interface-typed properties (`InterfaceConverter`) and binary stream payloads embedded in JSON responses (`StreamExtractingConverter`, used for file download/upload scenarios in the Demo). Do not confuse this with the credible-type allowlist (`ICredibleProvider`) — serialization shape and deserialization *trust* are separate concerns.
+`Serialization/JsonContractSerializer` is the current (System.Text.Json-based) wire format; converters under `Serialization/Converters/` handle polymorphic interface-typed properties (`InterfaceConverter`) and binary stream payloads embedded in JSON responses (`StreamExtractingConverter`, used for file download/upload scenarios in the Demo). Do not confuse this with the credible-type allowlist (`ICredibleProvider`) — serialization shape and deserialization *trust* are separate concerns.
 
 ### Multi-targeting
 

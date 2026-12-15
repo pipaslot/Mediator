@@ -1,16 +1,16 @@
 using NSubstitute;
 using Pipaslot.Mediator.Http.Configuration;
 using Pipaslot.Mediator.Http.Serialization;
-using Pipaslot.Mediator.Http.Serialization.V3.Converters;
+using Pipaslot.Mediator.Http.Serialization.Converters;
 using System;
 using System.Linq;
 using System.Text.Json;
 
-namespace Pipaslot.Mediator.Http.Tests.Serialization.V3.Converters;
+namespace Pipaslot.Mediator.Http.Tests.Serialization.Converters;
 
 /// <summary>
 /// Direct converter-level tests, complementing the integration-level coverage in
-/// Serialization/V3/JsonContractSerializer_* and Serialization/ContractSerializer_*TestBase.
+/// Serialization/JsonContractSerializer_* and Serialization/ContractSerializer_*TestBase.
 /// </summary>
 public class MediatorResponseConverterTests
 {

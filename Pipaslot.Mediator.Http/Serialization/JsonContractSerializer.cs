@@ -1,11 +1,11 @@
 ﻿using Pipaslot.Mediator.Abstractions;
 using Pipaslot.Mediator.Http.Configuration;
-using Pipaslot.Mediator.Http.Serialization.V3.Converters;
+using Pipaslot.Mediator.Http.Serialization.Converters;
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
 
-namespace Pipaslot.Mediator.Http.Serialization.V3;// TODO get rid of the V3 namespace
+namespace Pipaslot.Mediator.Http.Serialization;
 
 internal class JsonContractSerializer : IContractSerializer
 {

@@ -3,7 +3,7 @@ using System;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Pipaslot.Mediator.Http.Serialization.V3.Converters;
+namespace Pipaslot.Mediator.Http.Serialization.Converters;
 
 internal class InterfaceConverter<T>(ICredibleProvider credibleActions) : JsonConverter<T>
 {
