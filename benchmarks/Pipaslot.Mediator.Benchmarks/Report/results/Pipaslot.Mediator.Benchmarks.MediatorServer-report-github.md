@@ -1,16 +1,16 @@
 ```
 
-BenchmarkDotNet v0.14.0, Windows 11 (10.0.26100.3775)
-13th Gen Intel Core i7-13700H, 1 CPU, 20 logical and 14 physical cores
-.NET SDK 9.0.203
-  [Host]     : .NET 9.0.4 (9.0.425.16305), X64 RyuJIT AVX2
-  DefaultJob : .NET 9.0.4 (9.0.425.16305), X64 RyuJIT AVX2
+BenchmarkDotNet v0.15.8, Windows 11 (10.0.26300.10251)
+13th Gen Intel Core i7-13700H 2.40GHz, 1 CPU, 20 logical and 14 physical cores
+.NET SDK 11.0.101
+  [Host]     : .NET 10.0.16 (10.0.16, 10.0.1626.57010), X64 RyuJIT x86-64-v3
+  DefaultJob : .NET 10.0.16 (10.0.16, 10.0.1626.57010), X64 RyuJIT x86-64-v3
 
 
 ```
-| Method      | Mean      | Error     | StdDev    | Gen0   | Allocated |
-|------------ |----------:|----------:|----------:|-------:|----------:|
-| PostMessage |  6.500 μs | 0.0886 μs | 0.0829 μs | 0.1831 |   2.53 KB |
-| PostRequest |  6.556 μs | 0.0628 μs | 0.0587 μs | 0.1831 |   2.53 KB |
-| GetMessage  |  8.360 μs | 0.0613 μs | 0.0573 μs | 0.6714 |   8.38 KB |
-| GetRequest  | 15.736 μs | 0.2071 μs | 0.1938 μs | 1.2207 |  15.56 KB |
+| Method      | Mean      | Error     | StdDev    | Gen0   | Gen1   | Allocated |
+|------------ |----------:|----------:|----------:|-------:|-------:|----------:|
+| PostMessage |  9.264 μs | 0.1760 μs | 0.1728 μs | 1.2207 | 0.0610 |  15.04 KB |
+| PostRequest | 16.282 μs | 0.1599 μs | 0.1418 μs | 1.7090 | 0.1221 |  22.13 KB |
+| GetMessage  |  9.400 μs | 0.1878 μs | 0.3836 μs | 0.9155 | 0.0610 |  11.73 KB |
+| GetRequest  | 16.339 μs | 0.2204 μs | 0.2061 μs | 1.4648 |      - |  18.84 KB |
