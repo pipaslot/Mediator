@@ -59,6 +59,14 @@ public class ClientMediatorOptionsTests
     }
 
     [Fact]
+    public void SendClientHeader_DefaultValue_IsTrue()
+    {
+        var options = new ClientMediatorOptions();
+
+        Assert.True(options.SendClientHeader);
+    }
+
+    [Fact]
     public void IgnoreReadOnlyProperties_DefaultValue_IsFalse()
     {
         var options = new ClientMediatorOptions();

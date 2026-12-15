@@ -18,8 +18,8 @@ namespace Pipaslot.Mediator.Http.Configuration;
 /// Protects against cross-site request forgery: a GET request can be triggered by a link, an image tag or a redirect on
 /// another site without the user's consent, so an action that changes state must not be reachable that way. Allow only
 /// actions that are safe to repeat and have no side effects (typically queries and file downloads); POST requests are
-/// not affected. Until the first condition is registered every action is allowed over GET for backward compatibility,
-/// so register at least one condition to enable the restriction.
+/// not affected. Until the first condition is registered no action is allowed over GET. To allow every action, as
+/// before version 10, register <c>Allow(_ =&gt; true)</c>, which is not recommended for actions changing state.
 /// </para>
 /// </remarks>
 public class HttpGetActionAllowlist : IEnumerable<Func<IMediatorAction, bool>>
@@ -44,7 +44,7 @@ public class HttpGetActionAllowlist : IEnumerable<Func<IMediatorAction, bool>>
     }
 
     /// <summary>
-    /// Removes all registered conditions, restoring the unrestricted default (every action allowed over HTTP GET).
+    /// Removes all registered conditions, restoring the default where no action is allowed over HTTP GET.
     /// </summary>
     public HttpGetActionAllowlist Clear()
     {
@@ -53,13 +53,11 @@ public class HttpGetActionAllowlist : IEnumerable<Func<IMediatorAction, bool>>
     }
 
     /// <summary>
-    /// Whether <paramref name="action"/> is allowed to be invoked over HTTP GET: always true when no condition has
-    /// ever been registered via <see cref="Allow"/>, otherwise true when at least one registered condition returns
-    /// true for it. Called by <c>MediatorMiddleware</c> to decide whether to reject an incoming GET request.
+    /// Whether <paramref name="action"/> is allowed to be invoked over HTTP GET: true when at least one condition
+    /// registered via <see cref="Allow"/> returns true for it, false while no condition is registered. Called by <c>MediatorMiddleware</c> to decide whether to reject an incoming GET request.
     /// </summary>
     public bool IsAllowed(IMediatorAction action)
     {
-        var isRestricted = _conditions.Count > 0;// TODO in version 10: restrict the filtering by default. The GET method won't be allowed by default
-        return !isRestricted || _conditions.Any(condition => condition(action));
+        return _conditions.Any(condition => condition(action));
     }
 }

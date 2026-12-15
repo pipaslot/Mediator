@@ -28,7 +28,10 @@ internal class FakePostRequest : HttpRequest
     public override IQueryCollection Query { get; set; }
     public override string Protocol { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
 
-    public override IHeaderDictionary Headers => throw new NotImplementedException();
+    /// <summary>
+    /// Carries the client header by default, as <c>AddMediatorClient</c> sends it and the server requires it.
+    /// </summary>
+    public override IHeaderDictionary Headers { get; } = new HeaderDictionary { { MediatorConstants.ClientHeaderName, "1" } };
 
     public override IRequestCookieCollection Cookies
     {

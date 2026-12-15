@@ -57,7 +57,7 @@ File downloads and the CSV export are plain links, so they are HTTP GET requests
 
 - **Everything shipped to the browser is public and can be changed.** Handlers stay on the server, which authorizes and validates every call.
 - **Actions and results have to survive serialization.** Implementations of interfaces nested in a result must be trusted explicitly, see `AddCredibleResultAssemblyOf` in `AddDemoMediatorClient` ([DemoMediatorExtensions.cs](Demo.Client/DemoMediatorExtensions.cs)). Such a mistake does not show up in the `Server` mode.
-- **The HTTP endpoint is authenticated by a cookie, so CSRF matters.** The cookie is `SameSite=Lax` (the ASP.NET Core default), which keeps it out of cross-site POST requests but not out of a followed link. Only the read-only downloads are therefore [allowed over GET](Demo.Contracts/IHttpGetAllowed.cs), and every POST must carry the mediator client header (`SendClientHeader` and `RequireClientHeader`), which a cross-site form or a sibling subdomain can not add without a CORS preflight.
+- **The HTTP endpoint is authenticated by a cookie, so CSRF matters.** The cookie is `SameSite=Lax` (the ASP.NET Core default), which keeps it out of cross-site POST requests but not out of a followed link. Only the read-only downloads are therefore [allowed over GET](Demo.Contracts/IHttpGetAllowed.cs), and every POST must carry the mediator client header (`SendClientHeader` and `RequireClientHeader`, both on by default), which a cross-site form or a sibling subdomain can not add without a CORS preflight.
 - **Every call is a HTTP request,** authorization queries (`Authorize`, `IsAuthorized`) included. The demo caches the answers which depend on the identity only.
 
 ### Prerendering and `Auto`

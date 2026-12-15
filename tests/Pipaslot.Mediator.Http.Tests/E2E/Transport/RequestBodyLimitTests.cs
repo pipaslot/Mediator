@@ -53,6 +53,7 @@ public class RequestBodyLimitTests
     {
         await using var host = await StartHost();
         using var http = host.CreateHttpClient();
+        http.DefaultRequestHeaders.Add(MediatorConstants.ClientHeaderName, "1");
         var body = "{\"$type\":\"x\",\"Padding\":\"" + new string('a', (int)Limit) + "\"}";
 
         var response = await http.PostAsync(MediatorConstants.Endpoint, new StringContent(body, Encoding.UTF8, "application/json"));
