@@ -1,6 +1,5 @@
 ﻿using BenchmarkDotNet.Attributes;
 using Pipaslot.Mediator.Authorization;
-using Pipaslot.Mediator.Authorization.Formatting;
 
 namespace Pipaslot.Mediator.Benchmarks;
 
@@ -8,7 +7,7 @@ namespace Pipaslot.Mediator.Benchmarks;
 /// Measure authorization message formatter
 /// </summary>
 [MemoryDiagnoser]
-public class DefaultNodeFormatterBenchmark
+public class DefaultNodeFormatter
 {
     private static readonly RuleSet _ruleSet = CreateData();
 
@@ -36,7 +35,7 @@ public class DefaultNodeFormatterBenchmark
     [Benchmark]
     public void ReduceAndFormat()
     {
-        var sut = new DefaultNodeFormatter();
+        var sut = new Pipaslot.Mediator.Authorization.Formatting.DefaultNodeFormatter();
         var nodes = _ruleSet.Reduce();
         sut.Format(nodes);
     }

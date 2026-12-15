@@ -9,6 +9,11 @@ namespace Pipaslot.Mediator.Benchmarks;
 /// <summary>
 /// Measure performance impact of growing application to estimate/track the potential impact on the client side startup time
 /// </summary>
+/// <remarks>
+/// Measures building the container plus the first call on a warm JIT, i.e. the registration and first-call caches.
+/// It does not represent a cold start, and Blazor WebAssembly (interpreter/AOT) startup can differ by an order of magnitude.
+/// Both scenarios differ only in the registered actions.
+/// </remarks>
 [MemoryDiagnoser]
 public class MediatorClientStartup
 {
@@ -48,7 +53,11 @@ public class MediatorClientStartup
     public Task Containing502Actions()
     {
         var services = CreateServiceCollection();
-        services.AddMediatorClient(o=> o.DeserializeOnlyCredibleResultTypes = true)
+        services.AddMediatorClient(o =>
+            {
+                o.DeserializeOnlyCredibleResultTypes = true;
+                o.AddContextAccessor = false;
+            })
             .AddActionsFromAssembly(typeof(Program).Assembly);
         
         return RunAction(services);
