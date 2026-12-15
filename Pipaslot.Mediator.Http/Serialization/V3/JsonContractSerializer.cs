@@ -10,6 +10,8 @@ namespace Pipaslot.Mediator.Http.Serialization.V3;// TODO get rid of the V3 name
 internal class JsonContractSerializer : IContractSerializer
 {
     private readonly JsonSerializerOptions _defaultOptions;
+    // Cached like _defaultOptions: options created per call would rebuild the serializer's type metadata on every request
+    private readonly JsonSerializerOptions _requestOptions;
     private readonly ICredibleProvider _credibleProvider;
     private readonly IMediatorOptions _mediatorOptions;
 
@@ -18,6 +20,8 @@ internal class JsonContractSerializer : IContractSerializer
         _credibleProvider = credibleProvider;
         _mediatorOptions = mediatorOptions;
         _defaultOptions = CreateOptions();
+        _requestOptions = CreateOptions();
+        _requestOptions.Converters.Add(new StreamExtractingConverter());
     }
 
     private JsonSerializerOptions CreateOptions() => new()
@@ -35,12 +39,9 @@ internal class JsonContractSerializer : IContractSerializer
 
     public SerializedRequest SerializeRequest(IMediatorAction request)
     {
-        var converter = new StreamExtractingConverter();
-        var options = CreateOptions();
-        options.Converters.Add(converter);
-
-        var json = JsonSerializer.Serialize(request, typeof(IMediatorAction), options);
-        return new SerializedRequest(json, converter.GetStreams());
+        using var streamScope = StreamExtractingConverter.BeginScope();
+        var json = JsonSerializer.Serialize(request, typeof(IMediatorAction), _requestOptions);
+        return new SerializedRequest(json, streamScope.GetStreams());
     }
 
     public IMediatorAction DeserializeRequest(string body, ICollection<StreamContract> streams)
@@ -49,9 +50,8 @@ internal class JsonContractSerializer : IContractSerializer
         {
             try
             {
-                var options = CreateOptions();
-                options.Converters.Add(new StreamExtractingConverter(streams));
-                var contract = JsonSerializer.Deserialize<IMediatorAction>(body, options);
+                using var streamScope = StreamExtractingConverter.BeginScope(streams);
+                var contract = JsonSerializer.Deserialize<IMediatorAction>(body, _requestOptions);
                 if (contract != null)
                 {
                     return contract;
