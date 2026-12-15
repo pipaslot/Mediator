@@ -39,15 +39,17 @@ public abstract class BaseMediatorOptions<TBuilder> : IMediatorOptions where TBu
 
     /// <summary>
     /// Protect deserialization process by check whether the target type is credible.
-    /// Prevents against exploiting this feature by attackers. Disabled by default.
+    /// Prevents against exploiting this feature by attackers. Enabled by default.
     /// </summary>
     /// <remarks>
     /// Turns on the <see cref="ICredibleProvider"/> allowlist for result types, on top of the one always applied to
-    /// incoming actions. Result types of registered actions pass automatically; anything else has to be added through
-    /// <see cref="AddCredibleResultType{T}"/>/<see cref="AddCredibleResultAssemblyOf{T}"/>, each of which turns this flag
-    /// on as a side effect. Leaving it disabled means the client will deserialize whatever type name the response names.
+    /// incoming actions. Result types of actions registered on the client (e.g. <c>AddActionsFromAssemblyOf&lt;T&gt;()</c>)
+    /// pass automatically; anything else, such as implementations of an interface nested in a result, has to be added
+    /// through <see cref="AddCredibleResultType{T}"/>/<see cref="AddCredibleResultAssemblyOf{T}"/>. A client without
+    /// registered actions therefore rejects every result. Disabling it means the client will deserialize whatever type
+    /// name the response names.
     /// </remarks>
-    public bool DeserializeOnlyCredibleResultTypes { get; set; }
+    public bool DeserializeOnlyCredibleResultTypes { get; set; } = true;
     
     /// <summary>
     /// Register <see cref="IMediatorContextAccessor"/> and <see cref="INotificationProvider"/> needed for context accessing out of the mediator middlewares.
@@ -111,7 +113,7 @@ public abstract class BaseMediatorOptions<TBuilder> : IMediatorOptions where TBu
     }
 
     /// <summary>
-    /// Define extra types as trusted for deserialization. Set <see cref="DeserializeOnlyCredibleResultTypes"/> to true
+    /// Define extra types as trusted for deserialization. Also enables <see cref="DeserializeOnlyCredibleResultTypes"/>.
     /// </summary>
     /// <typeparam name="T">Seed type from target assembly</typeparam>
     public TBuilder AddCredibleResultType<T>()
@@ -122,7 +124,7 @@ public abstract class BaseMediatorOptions<TBuilder> : IMediatorOptions where TBu
     }
 
     /// <summary>
-    /// Define extra assembly as trusted for deserialization. Set <see cref="DeserializeOnlyCredibleResultTypes"/> to true
+    /// Define extra assembly as trusted for deserialization. Also enables <see cref="DeserializeOnlyCredibleResultTypes"/>.
     /// </summary>
     /// <typeparam name="T">Seed type from target assembly</typeparam>
     /// <returns></returns>
@@ -134,7 +136,7 @@ public abstract class BaseMediatorOptions<TBuilder> : IMediatorOptions where TBu
     }
 
     /// <summary>
-    /// Define extra assembly as trusted for deserialization. Set <see cref="DeserializeOnlyCredibleResultTypes"/> to true
+    /// Define extra assembly as trusted for deserialization. Also enables <see cref="DeserializeOnlyCredibleResultTypes"/>.
     /// </summary>
     public TBuilder AddCredibleResultAssembly(params Assembly[] assemblies)
     {

@@ -75,11 +75,11 @@ public class ClientMediatorOptionsTests
     }
 
     [Fact]
-    public void DeserializeOnlyCredibleResultTypes_DefaultValue_IsFalse()
+    public void DeserializeOnlyCredibleResultTypes_DefaultValue_IsTrue()
     {
         var options = new ClientMediatorOptions();
 
-        Assert.False(options.DeserializeOnlyCredibleResultTypes);
+        Assert.True(options.DeserializeOnlyCredibleResultTypes);
     }
 
     [Fact]

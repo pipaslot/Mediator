@@ -41,7 +41,8 @@ public class MediatorClient
 
         _httpClient = new HttpClient(handler) { BaseAddress = new Uri("http://localhost/") };
 
-        services.AddMediatorClient(o => o.AddContextAccessor = false);
+        services.AddMediatorClient(o => o.AddContextAccessor = false)
+            .AddActions([typeof(RequestAction)]);
         services.AddSingleton(_ => _httpClient);
 
         var serviceProvider = services.BuildServiceProvider();
