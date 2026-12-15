@@ -1,4 +1,4 @@
-﻿using BenchmarkDotNet.Attributes;
+﻿﻿using BenchmarkDotNet.Attributes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Pipaslot.Mediator.Benchmarks.Actions;
@@ -14,102 +14,94 @@ namespace Pipaslot.Mediator.Benchmarks;
 /// <summary>
 /// Measure an overall mediator performance including HTTP request processing on the server side
 /// </summary>
+/// <remarks>
+/// Every invocation gets a fresh <see cref="HttpContext"/> because the middleware consumes (and disposes) the request body.
+/// <see cref="GlobalSetup"/> runs each scenario once and fails when it does not end with a successful response, so the
+/// benchmark cannot silently measure an error path.
+/// </remarks>
 [MemoryDiagnoser]
 public class MediatorServer
 {
+    private const string MessageJson = @"{ ""$type"":""Pipaslot.Mediator.Benchmarks.Actions.MessageAction, Pipaslot.Mediator.Benchmarks"" }";
+
+    private const string RequestJson =
+        @"{ ""$type"":""Pipaslot.Mediator.Benchmarks.Actions.RequestAction, Pipaslot.Mediator.Benchmarks"", ""Message"":""Hello World"" }";
+
+    private IServiceProvider _serviceProvider = null!;
     private MediatorMiddleware _middleware = null!;
-    private DefaultHttpContext _postMessageContext = null!;
-    private DefaultHttpContext _postRequestContext = null!;
-    private DefaultHttpContext _getMessageContext = null!;
-    private DefaultHttpContext _getRequestContext = null!;
+    private readonly byte[] _messageBody = Encoding.UTF8.GetBytes(MessageJson);
+    private readonly byte[] _requestBody = Encoding.UTF8.GetBytes(RequestJson);
+    private readonly QueryString _messageQuery = CreateQuery(MessageJson);
+    private readonly QueryString _requestQuery = CreateQuery(RequestJson);
 
     [GlobalSetup]
-    public void GlobalSetup()
+    public async Task GlobalSetup()
     {
         var services = new ServiceCollection();
-        services.AddMediatorServer()
+        services.AddMediatorServer(o => o.HttpGetConditions.Allow(_ => true))
             .AddActions([typeof(MessageAction), typeof(RequestAction)])
             .AddHandlers([typeof(MessageActionHandler), typeof(RequestActionHandler)]);
 
-        var serviceProvider = services.BuildServiceProvider();
+        _serviceProvider = services.BuildServiceProvider();
 
         _middleware = new MediatorMiddleware(
-            context => Task.CompletedTask, // next middleware
-            new ServerMediatorOptions(),
-            serviceProvider.GetRequiredService<IContractSerializer>(),
-            serviceProvider.GetRequiredService<MediatorConfigurator>());
+            _ => Task.CompletedTask, // next middleware
+            _serviceProvider.GetRequiredService<ServerMediatorOptions>(),
+            _serviceProvider.GetRequiredService<IContractSerializer>(),
+            _serviceProvider.GetRequiredService<MediatorConfigurator>());
 
-        _postMessageContext = new DefaultHttpContext
-        {
-            RequestServices = serviceProvider,
-            Request =
-            {
-                Method = "POST",
-                Path = MediatorConstants.Endpoint,
-                ContentType = "application/json",
-                Body = new MemoryStream(Encoding.UTF8.GetBytes(
-                    @"{ ""$type"":""Pipaslot.Mediator.Benchmarks.Actions.MessageAction, Pipaslot.Mediator.Benchmarks"" }"))
-            }
-        };
-
-        _postRequestContext = new DefaultHttpContext
-        {
-            RequestServices = serviceProvider,
-            Request =
-            {
-                Method = "POST",
-                Path = MediatorConstants.Endpoint,
-                ContentType = "application/json",
-                Body = new MemoryStream(Encoding.UTF8.GetBytes(
-                    @"{ ""$type"":""Pipaslot.Mediator.Benchmarks.Actions.RequestAction, Pipaslot.Mediator.Benchmarks"", ""Message"":""Hello World"" }"))
-            }
-        };
-        _getMessageContext = new DefaultHttpContext
-        {
-            RequestServices = serviceProvider,
-            Request =
-            {
-                Method = "GET",
-                Path = MediatorConstants.Endpoint,
-                QueryString = new QueryString(
-                    $"?{MediatorConstants.ActionQueryParamName}={WebUtility.UrlDecode(@"{ ""$type"":""Pipaslot.Mediator.Benchmarks.Actions.MessageAction, Pipaslot.Mediator.Benchmarks"" }")}")
-            }
-        };
-
-        _getRequestContext = new DefaultHttpContext
-        {
-            RequestServices = serviceProvider,
-            Request =
-            {
-                Method = "GET",
-                Path = MediatorConstants.Endpoint,
-                QueryString = new QueryString(
-                    $"?{MediatorConstants.ActionQueryParamName}={WebUtility.UrlDecode(@"{ ""$type"":""Pipaslot.Mediator.Benchmarks.Actions.RequestAction, Pipaslot.Mediator.Benchmarks"", ""Message"":""Hello World"" }")}"),
-            }
-        };
+        await VerifySuccess(nameof(PostMessage), CreatePost(_messageBody));
+        await VerifySuccess(nameof(PostRequest), CreatePost(_requestBody));
+        await VerifySuccess(nameof(GetMessage), CreateGet(_messageQuery));
+        await VerifySuccess(nameof(GetRequest), CreateGet(_requestQuery));
     }
 
     [Benchmark]
-    public async Task PostMessage()
-    {
-        await _middleware.Invoke(_postMessageContext);
-    }
+    public Task PostMessage() => _middleware.Invoke(CreatePost(_messageBody));
 
     [Benchmark]
-    public async Task PostRequest()
-    {
-        await _middleware.Invoke(_postRequestContext);
-    }
+    public Task PostRequest() => _middleware.Invoke(CreatePost(_requestBody));
 
     [Benchmark]
-    public async Task GetMessage()
-    {
-        await _middleware.Invoke(_getMessageContext);
-    }
+    public Task GetMessage() => _middleware.Invoke(CreateGet(_messageQuery));
 
     [Benchmark]
-    public async Task GetRequest()
+    public Task GetRequest() => _middleware.Invoke(CreateGet(_requestQuery));
+
+    private DefaultHttpContext CreatePost(byte[] body)
     {
-        await _middleware.Invoke(_getRequestContext);
+        var context = CreateContext("POST");
+        context.Request.ContentType = "application/json";
+        context.Request.Headers[MediatorConstants.ClientHeaderName] = "1";
+        context.Request.Body = new MemoryStream(body, writable: false);
+        return context;
+    }
+
+    private DefaultHttpContext CreateGet(QueryString query)
+    {
+        var context = CreateContext("GET");
+        context.Request.QueryString = query;
+        return context;
+    }
+
+    private DefaultHttpContext CreateContext(string method) => new()
+    {
+        RequestServices = _serviceProvider,
+        Request = { Method = method, Path = MediatorConstants.Endpoint },
+        Response = { Body = new MemoryStream() }
+    };
+
+    private static QueryString CreateQuery(string actionJson)
+        => new($"?{MediatorConstants.ActionQueryParamName}={WebUtility.UrlEncode(actionJson)}");
+
+    private async Task VerifySuccess(string scenario, DefaultHttpContext context)
+    {
+        await _middleware.Invoke(context);
+        context.Response.Body.Position = 0;
+        var body = await new StreamReader(context.Response.Body).ReadToEndAsync();
+        if (context.Response.StatusCode != (int)HttpStatusCode.OK || !body.Contains(@"""Success"":true"))
+        {
+            throw new InvalidOperationException($"{scenario} does not measure a successful call: {context.Response.StatusCode} {body}");
+        }
     }
 }

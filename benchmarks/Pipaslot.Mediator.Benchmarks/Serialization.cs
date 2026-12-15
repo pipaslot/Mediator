@@ -1,54 +1,92 @@
 ﻿using BenchmarkDotNet.Attributes;
-using Pipaslot.Mediator.Http.Configuration;
+using BenchmarkDotNet.Configs;
+using Microsoft.Extensions.DependencyInjection;
+using Pipaslot.Mediator.Abstractions;
+using Pipaslot.Mediator.Http;
 using Pipaslot.Mediator.Http.Serialization;
 using System.Text.Json;
 
 namespace Pipaslot.Mediator.Benchmarks;
 
 /// <summary>
-/// Compare Mediator serializer and the default .NET serializer
+/// Compare the mediator contract serializer with plain System.Text.Json for both directions of a call: the request
+/// (client serializes the action, server deserializes it) and the response (server serializes, client deserializes).
 /// </summary>
+/// <remarks>
+/// The serializers come from <c>AddMediatorClient</c>/<c>AddMediatorServer</c>, so the credible type checks of the default
+/// configuration are part of the measurement. <see cref="ItemCount"/> covers a typical small payload and a large list.
+/// </remarks>
 [MemoryDiagnoser]
+[GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory, BenchmarkLogicalGroupRule.ByParams)]
+[CategoriesColumn]
 public class Serialization
 {
+    private const string RequestCategory = "Request";
+    private const string ResponseCategory = "Response";
+
+    [Params(1, 1000)]
+    public int ItemCount { get; set; }
+
+    private SaveDataAction _action = null!;
     private DataResult _result = null!;
-    private JsonContractSerializer _mediatorSerializer = null!;
-    private JsonSerializerOptions _options = null!;
+    private IContractSerializer _clientSerializer = null!;
+    private IContractSerializer _serverSerializer = null!;
+    private readonly JsonSerializerOptions _options = new() { PropertyNamingPolicy = null };
 
     [GlobalSetup]
     public void GlobalSetup()
     {
-        _result = new DataResult
+        var data = Enumerable.Range(1, ItemCount).Select(index => new DataDto
         {
-            Data = Enumerable.Range(1, 1000).Select(index => new DataDto
-            {
-                Prop1 = $"prop1-{index}",
-                Prop2 = $"prop2-{index}",
-                Prop3 = $"prop3-{index}",
-                Prop4 = $"prop4-{index}",
-                Prop5 = $"prop5-{index}"
-            }).ToList()
-        };
-        var credibleProviderMock = new FakeProvider();
-        var options = new ClientMediatorOptions();
-        _mediatorSerializer = new JsonContractSerializer(credibleProviderMock, options);
-        _options = new JsonSerializerOptions { PropertyNamingPolicy = null };
+            Prop1 = $"prop1-{index}",
+            Prop2 = $"prop2-{index}",
+            Prop3 = $"prop3-{index}",
+            Prop4 = $"prop4-{index}",
+            Prop5 = $"prop5-{index}"
+        }).ToList();
+        _action = new SaveDataAction(data);
+        _result = new DataResult { Data = data };
+
+        var clientServices = new ServiceCollection();
+        clientServices.AddMediatorClient(o => o.AddContextAccessor = false).AddActions([typeof(SaveDataAction)]);
+        _clientSerializer = clientServices.BuildServiceProvider().GetRequiredService<IContractSerializer>();
+
+        var serverServices = new ServiceCollection();
+        serverServices.AddMediatorServer().AddActions([typeof(SaveDataAction)]);
+        _serverSerializer = serverServices.BuildServiceProvider().GetRequiredService<IContractSerializer>();
+
+        if (((SaveDataAction)MediatorRequest()).Data.Count != ItemCount || ((IMediatorResponse<DataResult>)MediatorResponse()).Result.Data.Count != ItemCount)
+        {
+            throw new InvalidOperationException("The mediator serializer does not round trip the benchmark payload.");
+        }
     }
 
-    [Benchmark(Baseline = true)]
-    public void SystemTextJsonSerializer()
+    [Benchmark(Baseline = true), BenchmarkCategory(RequestCategory)]
+    public object? SystemTextJsonRequest()
     {
-        var resp = new FakeResponse { Success = true, Results = [_result] };
-        var str = JsonSerializer.Serialize(resp, _options);
-        JsonSerializer.Deserialize(str, typeof(FakeResponse), _options);
+        var json = JsonSerializer.Serialize(_action, _options);
+        return JsonSerializer.Deserialize<SaveDataAction>(json, _options);
     }
 
-    [Benchmark]
-    public void MediatorSerializer()
+    [Benchmark, BenchmarkCategory(RequestCategory)]
+    public object MediatorRequest()
     {
-        var resp = new MediatorResponse(true, [_result]);
-        var str = _mediatorSerializer.SerializeResponse(resp);
-        _mediatorSerializer.DeserializeResponse<DataResult>(str);
+        var request = _clientSerializer.SerializeRequest(_action);
+        return _serverSerializer.DeserializeRequest(request.Json, request.Streams);
+    }
+
+    [Benchmark(Baseline = true), BenchmarkCategory(ResponseCategory)]
+    public object? SystemTextJsonResponse()
+    {
+        var json = JsonSerializer.Serialize(new FakeResponse { Success = true, Results = [_result] }, _options);
+        return JsonSerializer.Deserialize<FakeResponse>(json, _options);
+    }
+
+    [Benchmark, BenchmarkCategory(ResponseCategory)]
+    public object MediatorResponse()
+    {
+        var json = _serverSerializer.SerializeResponse(new MediatorResponse(true, [_result]));
+        return _clientSerializer.DeserializeResponse<DataResult>(json);
     }
 
     private class FakeResponse
@@ -57,12 +95,7 @@ public class Serialization
         public object[] Results { get; init; } = [];
     }
 
-    private class FakeProvider : ICredibleProvider
-    {
-        public void VerifyCredibility(Type type)
-        {
-        }
-    }
+    private record SaveDataAction(List<DataDto> Data) : IMediatorAction<DataResult>;
 
     private class DataResult
     {

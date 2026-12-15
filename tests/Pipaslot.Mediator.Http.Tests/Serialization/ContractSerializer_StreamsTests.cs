@@ -4,6 +4,7 @@ using Pipaslot.Mediator.Http.Serialization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 
 namespace Pipaslot.Mediator.Http.Tests.Serialization;
 
@@ -39,6 +40,26 @@ public class ContractSerializer_StreamsTests : ContractSerializerBaseTest
         Assert.Equal(streamContent2, FromStream(file2.Content));
     }
     
+    [Fact]
+    public async Task SerializeRequest_ConcurrentCallsOnOneSerializer_EachCallGetsOnlyItsOwnStreams()
+    {
+        var sut = CreateSerializer();
+        var contents = Enumerable.Range(0, 50).Select(i => $"Stream {i}").ToArray();
+
+        var results = await Task.WhenAll(contents.Select(content => Task.Run(() =>
+        {
+            var serialized = sut.SerializeRequest(new FileUploadAction([new FileDto(ToStream(content), content)]));
+            var deserialized = (FileUploadAction)sut.DeserializeRequest(serialized.Json, serialized.Streams);
+            return (Expected: content, Streams: serialized.Streams.Count, Actual: FromStream(deserialized.Files.Single().Content));
+        })));
+
+        Assert.All(results, r =>
+        {
+            Assert.Equal(1, r.Streams);
+            Assert.Equal(r.Expected, r.Actual);
+        });
+    }
+
     protected override IContractSerializer CreateSerializer(ICredibleProvider provider)
     {
         var options = Substitute.For<IMediatorOptions>();
