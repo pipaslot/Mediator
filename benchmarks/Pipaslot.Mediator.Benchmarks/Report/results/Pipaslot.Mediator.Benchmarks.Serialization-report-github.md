@@ -1,14 +1,23 @@
 ```
 
-BenchmarkDotNet v0.14.0, Windows 11 (10.0.26100.3775)
-13th Gen Intel Core i7-13700H, 1 CPU, 20 logical and 14 physical cores
-.NET SDK 9.0.203
-  [Host]     : .NET 9.0.4 (9.0.425.16305), X64 RyuJIT AVX2
-  DefaultJob : .NET 9.0.4 (9.0.425.16305), X64 RyuJIT AVX2
+BenchmarkDotNet v0.15.8, Windows 11 (10.0.26300.10251)
+13th Gen Intel Core i7-13700H 2.40GHz, 1 CPU, 20 logical and 14 physical cores
+.NET SDK 11.0.101
+  [Host]     : .NET 10.0.16 (10.0.16, 10.0.1626.57010), X64 RyuJIT x86-64-v3
+  DefaultJob : .NET 10.0.16 (10.0.16, 10.0.1626.57010), X64 RyuJIT x86-64-v3
 
 
 ```
-| Method                   | Mean     | Error   | StdDev  | Ratio | RatioSD | Gen0     | Gen1     | Gen2     | Allocated | Alloc Ratio |
-|------------------------- |---------:|--------:|--------:|------:|--------:|---------:|---------:|---------:|----------:|------------:|
-| SystemTextJsonSerializer | 437.6 μs | 4.22 μs | 3.95 μs |  1.00 |    0.01 | 125.4883 | 125.4883 | 125.4883 | 440.06 KB |        1.00 |
-| V3Serializer             | 551.1 μs | 7.07 μs | 6.61 μs |  1.26 |    0.02 |  60.5469 |  60.5469 |  60.5469 | 467.47 KB |        1.06 |
+| Method                 | Categories | ItemCount | Mean         | Error       | StdDev      | Ratio | RatioSD | Gen0     | Gen1     | Gen2     | Allocated | Alloc Ratio |
+|----------------------- |----------- |---------- |-------------:|------------:|------------:|------:|--------:|---------:|---------:|---------:|----------:|------------:|
+| **SystemTextJsonRequest**  | **Request**    | **1**         |     **781.0 ns** |    **14.78 ns** |    **29.85 ns** |  **1.00** |    **0.05** |   **0.1183** |        **-** |        **-** |   **1.45 KB** |        **1.00** |
+| MediatorRequest        | Request    | 1         |   3,179.3 ns |    63.25 ns |   118.80 ns |  4.08 |    0.21 |   0.2594 |        - |        - |   3.36 KB |        2.31 |
+|                        |            |           |              |             |             |       |         |          |          |          |           |             |
+| **SystemTextJsonRequest**  | **Request**    | **1000**      | **382,112.7 ns** | **6,715.98 ns** | **8,493.57 ns** |  **1.00** |    **0.03** |  **62.0117** |  **62.0117** |  **62.0117** | **465.42 KB** |        **1.00** |
+| MediatorRequest        | Request    | 1000      | 483,420.8 ns | 8,440.64 ns | 7,048.31 ns |  1.27 |    0.03 |  60.5469 |  60.5469 |  60.5469 | 467.33 KB |        1.00 |
+|                        |            |           |              |             |             |       |         |          |          |          |           |             |
+| **SystemTextJsonResponse** | **Response**   | **1**         |   **1,104.6 ns** |    **20.38 ns** |    **17.01 ns** |  **1.00** |    **0.02** |   **0.1392** |        **-** |        **-** |   **1.71 KB** |        **1.00** |
+| MediatorResponse       | Response   | 1         |   3,031.7 ns |    60.51 ns |    67.25 ns |  2.75 |    0.07 |   0.2594 |        - |        - |   3.22 KB |        1.88 |
+|                        |            |           |              |             |             |       |         |          |          |          |           |             |
+| **SystemTextJsonResponse** | **Response**   | **1000**      | **356,655.6 ns** | **4,432.72 ns** | **3,929.49 ns** |  **1.00** |    **0.02** | **125.0000** | **125.0000** | **125.0000** | **439.86 KB** |        **1.00** |
+| MediatorResponse       | Response   | 1000      | 494,283.6 ns | 7,795.38 ns | 6,910.40 ns |  1.39 |    0.02 |  60.5469 |  60.5469 |  60.5469 | 467.18 KB |        1.06 |

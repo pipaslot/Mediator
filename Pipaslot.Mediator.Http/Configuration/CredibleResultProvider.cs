@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 
 namespace Pipaslot.Mediator.Http.Configuration;
 
@@ -30,15 +31,17 @@ internal class CredibleResultProvider(MediatorConfigurator configurator, IEnumer
             return;
         }
 
-        _actionResultTypes ??= BuildActionResultTypes();
+        // Built on first use, so actions registered after AddMediatorClient are included. Concurrent first responses may
+        // each build the set, but only one instance is published and every reader sees it fully built.
+        var actionResultTypes = LazyInitializer.EnsureInitialized(ref _actionResultTypes, BuildActionResultTypes);
 
-        if (_actionResultTypes.Contains(resultType))
+        if (actionResultTypes.Contains(resultType))
         {
             return;
         }
 
         if (collectionItem != null
-            && _actionResultTypes.Contains(collectionItem))
+            && actionResultTypes.Contains(collectionItem))
         {
             return;
         }
@@ -48,7 +51,7 @@ internal class CredibleResultProvider(MediatorConfigurator configurator, IEnumer
 
     private HashSet<Type> BuildActionResultTypes()
     {
-        // TODO: this is a potential bottleneck slowing down application startup when processing the very first http response on the client
+        // Cheap: result types were resolved when the actions were registered, this only collects them into a set
         var types = configurator.ReflectionCache.GetRequestActionTypes()
             .Select(t => configurator.ReflectionCache.GetRequestResultType(t)!)
             .Select(t => ContractSerializerTypeHelper.GetEnumeratedType(t) ?? t);

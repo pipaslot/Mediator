@@ -1,14 +1,14 @@
 ```
 
-BenchmarkDotNet v0.14.0, Windows 11 (10.0.26100.3775)
-13th Gen Intel Core i7-13700H, 1 CPU, 20 logical and 14 physical cores
-.NET SDK 9.0.203
-  [Host]     : .NET 9.0.4 (9.0.425.16305), X64 RyuJIT AVX2
-  DefaultJob : .NET 9.0.4 (9.0.425.16305), X64 RyuJIT AVX2
+BenchmarkDotNet v0.15.8, Windows 11 (10.0.26300.10251)
+13th Gen Intel Core i7-13700H 2.40GHz, 1 CPU, 20 logical and 14 physical cores
+.NET SDK 11.0.101
+  [Host]     : .NET 10.0.16 (10.0.16, 10.0.1626.57010), X64 RyuJIT x86-64-v3
+  DefaultJob : .NET 10.0.16 (10.0.16, 10.0.1626.57010), X64 RyuJIT x86-64-v3
 
 
 ```
-| Method        | Mean     | Error    | StdDev   | Ratio | RatioSD | Gen0   | Gen1   | Allocated | Alloc Ratio |
-|-------------- |---------:|---------:|---------:|------:|--------:|-------:|-------:|----------:|------------:|
-| RawHttpClient | 37.12 μs | 0.631 μs | 0.591 μs |  1.00 |    0.02 | 0.4883 | 0.1221 |   6.88 KB |        1.00 |
-| Mediator      | 90.85 μs | 1.375 μs | 1.286 μs |  2.45 |    0.05 | 1.4648 | 0.2441 |  19.27 KB |        2.80 |
+| Method        | Mean       | Error    | StdDev   | Ratio | RatioSD | Gen0   | Allocated | Alloc Ratio |
+|-------------- |-----------:|---------:|---------:|------:|--------:|-------:|----------:|------------:|
+| RawHttpClient |   899.5 ns | 14.17 ns | 14.55 ns |  1.00 |    0.02 | 0.1736 |   2.15 KB |        1.00 |
+| Mediator      | 7,262.3 ns | 53.23 ns | 41.56 ns |  8.08 |    0.13 | 0.7629 |   9.46 KB |        4.41 |
