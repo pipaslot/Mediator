@@ -21,9 +21,7 @@ namespace Pipaslot.Mediator.Configuration;
 public class MediatorConfigurator(IServiceCollection services) : IMediatorConfigurator, IMiddlewareResolver
 {
     internal readonly HashSet<Assembly> TrustedAssemblies = [];
-#pragma warning disable CS0618 // Internal use of a type that becomes internal in 10.0.
     internal readonly ReflectionCache ReflectionCache = new();
-#pragma warning restore CS0618
     internal readonly ExceptionHandlerCache ExceptionHandlerCache = new();
     private readonly MiddlewareCollection _middlewares = new(services);
     private readonly List<(IPipelineCondition Condition, MiddlewareCollection Middlewares, string Identifier)> _pipelines = [];

@@ -14,8 +14,7 @@ namespace Pipaslot.Mediator.Configuration;
 /// Not meant to be used by applications; use <see cref="Services.IHandlerExistenceChecker"/> to verify registrations.
 /// Startup registration is not thread-safe, actions first seen at runtime are cached concurrently.
 /// </remarks>
-[Obsolete("Infrastructure type that will become internal in 10.0. Resolve IHandlerExistenceChecker from the service provider instead.")]
-public class ReflectionCache : IActionTypeProvider
+internal class ReflectionCache : IActionTypeProvider
 {
     /// <summary>
     /// Actions initialized during startup time. We do not need concurrency handling (it is faster). 
