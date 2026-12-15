@@ -3,7 +3,10 @@ using Pipaslot.Mediator.Http.Configuration;
 using Pipaslot.Mediator.Http.Serialization.V3.Converters;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Pipaslot.Mediator.Http.Serialization.V3;// TODO get rid of the V3 namespace
 
@@ -59,11 +62,27 @@ internal class JsonContractSerializer : IContractSerializer
             }
             catch (Exception e) when (e is not MediatorException && e is not MediatorHttpException)
             {
-                throw MediatorHttpException.CreateForInvalidRequest(body, e);
+                throw MediatorHttpException.CreateForInvalidRequest(e);
             }
         }
 
-        throw MediatorHttpException.CreateForInvalidRequest(body);
+        throw MediatorHttpException.CreateForInvalidRequest();
+    }
+
+    public async Task<IMediatorAction> DeserializeRequestAsync(Stream requestBody, ICollection<StreamContract> streams, CancellationToken cancellationToken)
+    {
+        IMediatorAction? contract;
+        try
+        {
+            using var streamScope = StreamExtractingConverter.BeginScope(streams);
+            contract = await JsonSerializer.DeserializeAsync<IMediatorAction>(requestBody, _requestOptions, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception e) when (IsInvalidContract(e))
+        {
+            throw MediatorHttpException.CreateForInvalidRequest(e);
+        }
+
+        return contract ?? throw MediatorHttpException.CreateForInvalidRequest();
     }
 
     public string SerializeResponse(IMediatorResponse response)
@@ -85,10 +104,37 @@ internal class JsonContractSerializer : IContractSerializer
             }
             catch (Exception e) when (e is not MediatorException && e is not MediatorHttpException)
             {
-                throw MediatorHttpException.CreateForInvalidResponse(response, e);
+                throw MediatorHttpException.CreateForInvalidResponse(e);
             }
         }
 
-        throw MediatorHttpException.CreateForInvalidResponse(response);
+        throw MediatorHttpException.CreateForInvalidResponse();
     }
+
+    public async Task<IMediatorResponse<TResult>> DeserializeResponseAsync<TResult>(Stream response, CancellationToken cancellationToken)
+    {
+        IMediatorResponse? serializedResult;
+        try
+        {
+            serializedResult = await JsonSerializer.DeserializeAsync<IMediatorResponse>(response, _defaultOptions, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception e) when (IsInvalidContract(e))
+        {
+            throw MediatorHttpException.CreateForInvalidResponse(e);
+        }
+
+        return serializedResult is not null
+            ? new MediatorResponse<TResult>(serializedResult.Success, serializedResult.Results)
+            : throw MediatorHttpException.CreateForInvalidResponse();
+    }
+
+    /// <summary>
+    /// A failure of the payload itself. Reading the stream can also fail for reasons that are not the contract's (connection
+    /// lost, server body size limit, cancellation); those propagate unchanged so the caller can report them as such.
+    /// </summary>
+    private static bool IsInvalidContract(Exception e) =>
+        e is not MediatorException
+            and not MediatorHttpException
+            and not IOException
+            and not OperationCanceledException;
 }

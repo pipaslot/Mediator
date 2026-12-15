@@ -280,7 +280,7 @@ public class MediatorMiddlewareTests
         var mediator = Substitute.For<IMediator>();
         IMediatorResponse? serialized = null;
         var serializer = Substitute.For<IContractSerializer>();
-        serializer.DeserializeRequest(Arg.Any<string>(), Arg.Any<ICollection<StreamContract>>())
+        serializer.DeserializeRequestAsync(Arg.Any<Stream>(), Arg.Any<ICollection<StreamContract>>(), Arg.Any<CancellationToken>())
             .Returns<IMediatorAction>(_ => throw new InvalidDataException(internalDetail));
         serializer.SerializeResponse(Arg.Do<IMediatorResponse>(r => serialized = r))
             .Returns("{}");

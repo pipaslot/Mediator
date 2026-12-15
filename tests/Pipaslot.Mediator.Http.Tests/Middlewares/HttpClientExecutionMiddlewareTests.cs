@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Pipaslot.Mediator.Abstractions;
 using Pipaslot.Mediator.Http.Serialization;
@@ -21,7 +21,7 @@ public class HttpClientExecutionMiddlewareTests
         HttpRequestMessage? capturedRequest = null;
         var handler = CreateHandler(HttpStatusCode.OK, "irrelevant-body", req => capturedRequest = req);
         var (mediator, serializer) = CreateSut(handler);
-        serializer.DeserializeResponse<object>(Arg.Any<string>())
+        serializer.DeserializeResponseAsync<object>(Arg.Any<Stream>(), Arg.Any<CancellationToken>())
             .Returns(new MediatorResponse<object>(true, ["hello"]));
 
         var response = await mediator.Execute(new NopRequest());
@@ -38,7 +38,7 @@ public class HttpClientExecutionMiddlewareTests
     {
         var handler = CreateHandler(HttpStatusCode.OK, "irrelevant-body");
         var (mediator, serializer) = CreateSut(handler);
-        serializer.DeserializeResponse<object>(Arg.Any<string>())
+        serializer.DeserializeResponseAsync<object>(Arg.Any<Stream>(), Arg.Any<CancellationToken>())
             .Returns(new MediatorResponse<object>(false, ["validation failed"]));
 
         var response = await mediator.Execute(new NopRequest());
@@ -57,7 +57,7 @@ public class HttpClientExecutionMiddlewareTests
         using var fileStream = new MemoryStream([1, 2, 3]);
         serializer.SerializeRequest(Arg.Any<IMediatorAction>())
             .Returns(new SerializedRequest("{}", [new StreamContract("file-1", fileStream)]));
-        serializer.DeserializeResponse<object>(Arg.Any<string>())
+        serializer.DeserializeResponseAsync<object>(Arg.Any<Stream>(), Arg.Any<CancellationToken>())
             .Returns(new MediatorResponse<object>(true, ["done"]));
 
         var response = await mediator.Execute(new NopRequest());
@@ -107,7 +107,7 @@ public class HttpClientExecutionMiddlewareTests
         // status code to send for a failed action, as long as the body still parses into a Mediator response.
         var handler = CreateHandler(HttpStatusCode.InternalServerError, "irrelevant-body");
         var (mediator, serializer) = CreateSut(handler);
-        serializer.DeserializeResponse<object>(Arg.Any<string>())
+        serializer.DeserializeResponseAsync<object>(Arg.Any<Stream>(), Arg.Any<CancellationToken>())
             .Returns(new MediatorResponse<object>(true, ["hello"]));
 
         var response = await mediator.Execute(new NopRequest());
@@ -121,7 +121,7 @@ public class HttpClientExecutionMiddlewareTests
     {
         var handler = CreateHandler(HttpStatusCode.OK, "irrelevant-body");
         var (mediator, serializer) = CreateSut(handler);
-        serializer.DeserializeResponse<object>(Arg.Any<string>())
+        serializer.DeserializeResponseAsync<object>(Arg.Any<Stream>(), Arg.Any<CancellationToken>())
             .Returns((IMediatorResponse<object>)null!);
 
         var response = await mediator.Execute(new NopRequest());
@@ -136,8 +136,8 @@ public class HttpClientExecutionMiddlewareTests
     {
         var handler = CreateHandler(HttpStatusCode.BadGateway, "not-json");
         var (mediator, serializer) = CreateSut(handler);
-        serializer.DeserializeResponse<object>(Arg.Any<string>())
-            .Returns(_ => throw new InvalidOperationException("bad json"));
+        serializer.DeserializeResponseAsync<object>(Arg.Any<Stream>(), Arg.Any<CancellationToken>())
+            .Returns<IMediatorResponse<object>>(_ => throw new InvalidOperationException("bad json"));
 
         var response = await mediator.Execute(new NopRequest());
 
@@ -147,6 +147,20 @@ public class HttpClientExecutionMiddlewareTests
         Assert.Contains("bad json", message);
         Assert.Contains("502", message);
         Assert.Contains("BadGateway", message);
+    }
+
+    [Fact]
+    public async Task Execute_WhenReadingResponseBodyIsCanceled_IsNotReportedAsParsingError()
+    {
+        // Same as cancellation while sending: rethrown unwrapped and handled by the core Execute boundary
+        var handler = CreateHandler(HttpStatusCode.OK, "irrelevant-body");
+        var (mediator, serializer) = CreateSut(handler);
+        serializer.DeserializeResponseAsync<object>(Arg.Any<Stream>(), Arg.Any<CancellationToken>())
+            .Returns<IMediatorResponse<object>>(_ => throw new OperationCanceledException("cancelled"));
+
+        var response = await mediator.Execute(new NopRequest());
+
+        Assert.Equal(Mediator.GenericErrorMessage, response.GetErrorMessage());
     }
 
     [Fact]
@@ -164,7 +178,7 @@ public class HttpClientExecutionMiddlewareTests
     /// <summary>
     /// Wires an <see cref="IMediator"/> around the given HTTP handler with a serializer substitute that already has the
     /// common <c>SerializeRequest</c> setup applied - individual tests only need to add the
-    /// <c>DeserializeResponse</c>/<c>SerializeRequest</c> setup that is actually the point of that test.
+    /// <c>DeserializeResponseAsync</c>/<c>SerializeRequest</c> setup that is actually the point of that test.
     /// </summary>
     private static (IMediator Mediator, IContractSerializer Serializer) CreateSut(HttpMessageHandler handler)
     {
