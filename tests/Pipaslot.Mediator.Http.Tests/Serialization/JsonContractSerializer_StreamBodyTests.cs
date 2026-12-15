@@ -1,14 +1,13 @@
 using NSubstitute;
 using Pipaslot.Mediator.Http.Configuration;
 using Pipaslot.Mediator.Http.Serialization;
-using Pipaslot.Mediator.Http.Serialization.V3;
 using System;
 using System.IO;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Pipaslot.Mediator.Http.Tests.Serialization.V3;
+namespace Pipaslot.Mediator.Http.Tests.Serialization;
 
 /// <summary>
 /// The body is read from a stream (<c>DeserializeRequestAsync</c>/<c>DeserializeResponseAsync</c>), as the server does for a

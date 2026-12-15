@@ -11,8 +11,7 @@ namespace Pipaslot.Mediator.Http.Tests.Configuration;
 /// It also covers the HTTP GET allowlist exposed through <see cref="ServerMediatorOptions.HttpGetConditions"/>:
 /// predicate-based registration via <see cref="HttpGetActionAllowlist.Allow"/>, clearing via
 /// <see cref="HttpGetActionAllowlist.Clear"/>, and the resulting allow/deny decision from
-/// <see cref="HttpGetActionAllowlist.IsAllowed"/>. Whether GET is restricted at all follows purely from whether any
-/// condition was ever registered; there is no separate settable flag for it.
+/// <see cref="HttpGetActionAllowlist.IsAllowed"/>. No action is allowed over GET until a condition allows it.
 /// </summary>
 public class ServerMediatorOptionsTests
 {
@@ -41,14 +40,20 @@ public class ServerMediatorOptionsTests
     }
 
     [Fact]
-    public void IsAllowed_WithNoConditionRegistered_AllowsAnyAction()
+    public void RequireClientHeader_DefaultValue_IsTrue()
     {
-        // With no condition ever registered, GET stays unrestricted for every action - unchanged from previous
-        // versions. (S5)
         var options = new ServerMediatorOptions();
 
-        Assert.True(options.HttpGetConditions.IsAllowed(new NopMessage()));
-        Assert.True(options.HttpGetConditions.IsAllowed(new NopRequest()));
+        Assert.True(options.RequireClientHeader);
+    }
+
+    [Fact]
+    public void IsAllowed_WithNoConditionRegistered_DeniesAnyAction()
+    {
+        var options = new ServerMediatorOptions();
+
+        Assert.False(options.HttpGetConditions.IsAllowed(new NopMessage()));
+        Assert.False(options.HttpGetConditions.IsAllowed(new NopRequest()));
     }
 
     [Fact]
@@ -74,15 +79,14 @@ public class ServerMediatorOptionsTests
     }
 
     [Fact]
-    public void Clear_AfterConditionRegistered_RestoresUnrestrictedDefault()
+    public void Clear_AfterConditionRegistered_RestoresDenyAllDefault()
     {
         var options = new ServerMediatorOptions();
         options.HttpGetConditions.Allow(a => a is NopMessage);
 
         options.HttpGetConditions.Clear();
 
-        Assert.True(options.HttpGetConditions.IsAllowed(new NopMessage()));
-        Assert.True(options.HttpGetConditions.IsAllowed(new NopRequest()));
+        Assert.False(options.HttpGetConditions.IsAllowed(new NopMessage()));
     }
 
     [Fact]

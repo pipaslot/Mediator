@@ -11,7 +11,7 @@ namespace Pipaslot.Mediator.Http;
 /// <remarks>
 /// Registered by <c>AddMediatorServer</c>. The server serves a GET request built this way only if
 /// <see cref="ServerMediatorOptions.HttpGetConditions"/> allows the action; while no condition is registered,
-/// every action is allowed over GET.
+/// no action is allowed over GET.
 /// </remarks>
 /// <param name="options">Server options providing the endpoint.</param>
 /// <param name="serializer">Serializer of the action placed into the URL.</param>

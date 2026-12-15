@@ -11,7 +11,7 @@ namespace Pipaslot.Mediator.Http.Tests.Serialization;
 
 /// <summary>
 /// A custom <see cref="IContractSerializer"/> implements only the string overloads, so the stream overloads fall back to the
-/// interface's default implementation. <see cref="V3.JsonContractSerializer_StreamBodyTests"/> covers the built-in serializer,
+/// interface's default implementation. <see cref="JsonContractSerializer_StreamBodyTests"/> covers the built-in serializer,
 /// which overrides them.
 /// </summary>
 public class ContractSerializer_DefaultStreamBodyTests

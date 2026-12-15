@@ -1,10 +1,9 @@
 ﻿using NSubstitute;
 using Pipaslot.Mediator.Http.Configuration;
 using Pipaslot.Mediator.Http.Serialization;
-using Pipaslot.Mediator.Http.Serialization.V3;
 using System.Collections.Generic;
 
-namespace Pipaslot.Mediator.Http.Tests.Serialization.V3;
+namespace Pipaslot.Mediator.Http.Tests.Serialization;
 
 public class JsonContractSerializer_CommonTests : ContractSerializer_CommonTestBase
 {
