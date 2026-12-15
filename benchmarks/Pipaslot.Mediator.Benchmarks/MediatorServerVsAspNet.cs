@@ -14,6 +14,10 @@ using IHost = Microsoft.Extensions.Hosting.IHost;
 
 namespace Pipaslot.Mediator.Benchmarks;
 
+/// <summary>
+/// Compare the full ASP.NET Core request cost (in-memory TestServer) of the mediator endpoint with a raw middleware,
+/// a minimal API endpoint and a controller doing the same no-op work
+/// </summary>
 [MemoryDiagnoser]
 public class MediatorServerVsAspNet
 {
@@ -62,6 +66,15 @@ public class MediatorServerVsAspNet
 
         await _host.StartAsync();
         _client = _host.GetTestClient();
+        // Sent to every endpoint so all of them pay the same header cost; the mediator rejects a POST without it when RequireClientHeader is on
+        _client.DefaultRequestHeaders.Add(MediatorConstants.ClientHeaderName, "1");
+
+        var response = await _client.PostAsync(MediatorConstants.Endpoint, _mediatorContent);
+        var body = await response.Content.ReadAsStringAsync();
+        if (!response.IsSuccessStatusCode || !body.Contains(@"""Success"":true"))
+        {
+            throw new InvalidOperationException($"{nameof(Mediator)} does not measure a successful call: {(int)response.StatusCode} {body}");
+        }
     }
 
     [GlobalCleanup]
