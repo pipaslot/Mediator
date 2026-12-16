@@ -2,6 +2,7 @@
 using Pipaslot.Mediator.Abstractions;
 using Pipaslot.Mediator.Authorization.Formatting;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -93,8 +94,7 @@ internal static class PolicyResolver
     private static async Task<ICollection<IPolicy>> GetHandlerPolicies<THandler>(IMediatorAction action, THandler[] handlers, CancellationToken cancellationToken)
     {
         var result = new List<IPolicy>();
-        var syncType = typeof(IHandlerAuthorization<>);
-        var asyncType = typeof(IHandlerAuthorizationAsync<>);
+        var actionType = action.GetType();
         var authorizedHandlers = new HashSet<object>();
         var unauthorizedHandlers = new HashSet<object>();
         foreach (var handler in handlers)
@@ -114,30 +114,22 @@ internal static class PolicyResolver
 
             if (handler is IHandlerAuthorizationMarker)
             {
-                var interfaces = handlerType
-                    .GetInterfaces()
-                    .Where(i => i.IsGenericType)
-                    .ToArray();
-                if (interfaces.Any(i => i.GetGenericTypeDefinition() == syncType))
+                var invokers = HandlerAuthorizationInvokers.Get(handlerType, actionType);
+                if (invokers.Sync is not null)
                 {
-                    var method = handlerType.GetMethod(nameof(IHandlerAuthorization<IMediatorAction>.Authorize));
-                    var methodResult = method!.Invoke(handler, [action])!;
-                    var policy = methodResult as IPolicy
-                                 ?? throw MediatorException.NullInsteadOfPolicy(handlerType?.FullName ?? string.Empty);
+                    var policy = invokers.Sync(handler, action)
+                                 ?? throw MediatorException.NullInsteadOfPolicy(handlerType.FullName ?? string.Empty);
                     result.Add(policy);
                     isAuthorized = true;
                 }
 
-                if (interfaces.Any(i => i.GetGenericTypeDefinition() == asyncType))
+                if (invokers.Async is not null)
                 {
-                    var method = handlerType.GetMethod(nameof(IHandlerAuthorizationAsync<IMediatorAction>.AuthorizeAsync));
-                    var task = (Task?)method!.Invoke(handler, [action, cancellationToken])!
-                               ?? throw MediatorException.NullInsteadOfPolicy(handlerType?.FullName ?? string.Empty);
-                    await task.ConfigureAwait(false);
-                    var resultProperty = task.GetType().GetProperty("Result");
-                    var taskResult = resultProperty?.GetValue(task) as IPolicy
-                                     ?? throw MediatorException.NullInsteadOfPolicy(handlerType?.FullName ?? string.Empty);
-                    result.Add(taskResult);
+                    var task = invokers.Async(handler, action, cancellationToken)
+                               ?? throw MediatorException.NullInsteadOfPolicy(handlerType.FullName ?? string.Empty);
+                    var policy = await task.ConfigureAwait(false)
+                                 ?? throw MediatorException.NullInsteadOfPolicy(handlerType.FullName ?? string.Empty);
+                    result.Add(policy);
                     isAuthorized = true;
                 }
             }
@@ -162,11 +154,22 @@ internal static class PolicyResolver
 
     private static IPolicy[] GetPolicyAttributes(IMediatorAction action)
     {
-        return GetPolicyAttributes(action
-            .GetType());
+        return GetPolicyAttributes(action.GetType());
     }
 
+    /// <summary>
+    /// Policy attributes declared on the type and on its interfaces, read once per type.
+    /// The instances are shared by all calls, which is safe because a policy only describes the rule
+    /// and is evaluated per call by <see cref="IPolicy.Resolve"/>.
+    /// </summary>
     private static IPolicy[] GetPolicyAttributes(Type type)
+    {
+        return PolicyAttributeCache.GetOrAdd(type, ReadPolicyAttributes);
+    }
+
+    private static readonly ConcurrentDictionary<Type, IPolicy[]> PolicyAttributeCache = new();
+
+    private static IPolicy[] ReadPolicyAttributes(Type type)
     {
         return type
             .GetCustomAttributes(true)
