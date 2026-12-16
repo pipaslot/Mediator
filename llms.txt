@@ -23,7 +23,7 @@ Note for tools: the public API also carries detailed XML documentation inside th
 ## Advanced usage
 
 - [Advanced usage](https://raw.githubusercontent.com/pipaslot/Mediator/main/docs/wiki/9.-Advanced-usage.md): Index of the opt-in customizations below.
-- [Custom action and handler types](https://raw.githubusercontent.com/pipaslot/Mediator/main/docs/wiki/9.1.-Custom-action-and-handler-types.md): Defining your own vocabulary (for example CQRS `ICommand`/`IQuery`) instead of the built-in Request/Message naming.
+- [Custom action and handler types](https://raw.githubusercontent.com/pipaslot/Mediator/main/docs/wiki/9.1.-Custom-action-and-handler-types.md): The built-in Message/Request and CQRS Command/Query namings, and defining your own action marker types.
 - [Multi-handler execution](https://raw.githubusercontent.com/pipaslot/Mediator/main/docs/wiki/9.2.-Multi-handler-execution.md): Running more than one handler per action, in sequence or concurrently.
 - [Custom HTTP responses and file download](https://raw.githubusercontent.com/pipaslot/Mediator/main/docs/wiki/9.3.-Custom-HTTP-responses-and-file-download.md): Returning something other than the default aggregated JSON response.
 - [Cookbook and integrations](https://raw.githubusercontent.com/pipaslot/Mediator/main/docs/wiki/9.4.-Cookbook-and-integrations.md): Recipes combining middleware with the UI code consuming it — notifications, UI events, telemetry.

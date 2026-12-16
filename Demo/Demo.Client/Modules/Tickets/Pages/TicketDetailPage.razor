@@ -146,7 +146,7 @@ else if (_error is null)
         _detail = response.Result;
     }
 
-    private async Task Run(IMessage command)
+    private async Task Run(ICommand command)
     {
         _busy = true;
         _error = null;

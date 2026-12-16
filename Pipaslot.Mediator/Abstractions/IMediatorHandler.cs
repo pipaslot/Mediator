@@ -8,7 +8,7 @@ namespace Pipaslot.Mediator.Abstractions;
 /// </summary>
 /// <remarks>
 /// This is what registration and resolution actually look for. Intermediate interfaces - <see cref="IMessageHandler{TMessage}"/>,
-/// or an <c>ICommandHandler&lt;TCommand&gt;</c> of your own - are naming: registration inspects a handler's full interface
+/// <see cref="ICommandHandler{TCommand}"/> or one of your own - are naming: registration inspects a handler's full interface
 /// set and registers it under the closed <see cref="IMediatorHandler{TAction}"/> it ends up implementing, however many
 /// layers away that is. A handler is free to implement this interface directly. See
 /// docs/wiki/9.1.-Custom-action-and-handler-types.md.
@@ -57,8 +57,8 @@ public interface IMediatorHandler<in TAction> where TAction : IMediatorAction
 /// </summary>
 /// <remarks>
 /// The result-returning root, with the same registration and failure rules as <see cref="IMediatorHandler{TAction}"/>,
-/// and the same freedom of naming above it - <see cref="IRequestHandler{TRequest,TResponse}"/> or an
-/// <c>IQueryHandler&lt;TQuery,TResult&gt;</c> of your own.
+/// and the same freedom of naming above it - <see cref="IRequestHandler{TRequest,TResponse}"/>,
+/// <see cref="IQueryHandler{TQuery,TResult}"/> or one of your own.
 /// <para>
 /// <see cref="Handle"/> returns the bare <typeparamref name="TResult"/>; the <see cref="IMediatorResponse{TResult}"/>
 /// wrapper the caller sees is built by the mediator, so a handler never constructs one. Returning null is legitimate -

@@ -9,7 +9,7 @@ using System.Text;
 
 namespace Demo.Server.Application.Handlers.Tickets;
 
-internal class TicketExportQueryHandler(TicketStore store, IClaimPrincipalAccessor user) : IRequestHandler<TicketExportQuery, MediatorFileResult>
+internal class TicketExportQueryHandler(TicketStore store, IClaimPrincipalAccessor user) : IQueryHandler<TicketExportQuery, MediatorFileResult>
 {
     public Task<MediatorFileResult> Handle(TicketExportQuery action, CancellationToken cancellationToken)
     {

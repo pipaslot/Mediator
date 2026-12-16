@@ -50,8 +50,8 @@ public static class DemoMediatorExtensions
                 s => s.Use<AuthCacheMediatorMiddleware>()))
             // Raises the notifications of root calls only, a nested call passes its notifications to its parent
             .UseNotificationReceiver()
-            // Root calls only. A nested request runs inside a command, which must not be stopped halfway by leaving the page.
-            .UseWhenRootCall(root => root.UseWhenAction<IRequest, CancellationOnNavigationMediatorMiddleware>())
+            // Root queries only. A nested query runs inside a command, which must not be stopped halfway by leaving the page.
+            .UseWhenRootCall(root => root.UseWhenAction<IQuery, CancellationOnNavigationMediatorMiddleware>())
             // The search shows its own progress with a cancel button, which the global spinner would cover.
             .UseWhen(action => action is not TicketSearchQuery, s => s.UseActionEvents());
         return configurator;
