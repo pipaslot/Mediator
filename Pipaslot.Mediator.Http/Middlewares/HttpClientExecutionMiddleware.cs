@@ -83,12 +83,12 @@ public class HttpClientExecutionMiddleware(
         IMediatorResponse<TResult>? result;
         try
         {
-            var serializedResult = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-            result = serializer.DeserializeResponse<TResult>(serializedResult);
+            var body = await response.Content.ReadAsStreamAsync(context.CancellationToken).ConfigureAwait(false);
+            result = await serializer.DeserializeResponseAsync<TResult>(body, context.CancellationToken).ConfigureAwait(false);
 
             context.Status = result is not null && result.Success ? ExecutionStatus.Succeeded : ExecutionStatus.Failed;
         }
-        catch (Exception e)
+        catch (Exception e) when (e is not OperationCanceledException)
         {
             context.Status = ExecutionStatus.Failed;
             return await ProcessParsingError<TResult>(context, response, e).ConfigureAwait(false);
