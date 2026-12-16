@@ -37,17 +37,9 @@ public class MediatorMiddlewareTests
     }
 
     [Fact]
-    public async Task GetMessageWillBePropagatedToMediator()
+    public async Task GetRequestWillBePropagatedToMediator_WhenFilterAllowsIt()
     {
-        // No filter ever registered - GET stays unrestricted, unchanged from previous versions. (S2)
-        await ExecuteMessage(new FakeGetRequest(_message));
-    }
-
-    [Fact]
-    public async Task GetRequestWillBePropagatedToMediator()
-    {
-        // (S2)
-        await ExecuteRequest(new FakeGetRequest(_request));
+        await ExecuteRequest(new FakeGetRequest(_request), o => o.HttpGetConditions.Allow(a => a is NopRequest));
     }
 
     [Fact]
@@ -67,10 +59,10 @@ public class MediatorMiddlewareTests
     }
 
     [Fact]
-    public async Task GetMessageWillNotBePropagatedToMediator_WhenNoFilterAllowsIt()
+    public async Task GetMessageWillNotBePropagatedToMediator_WhenNoFilterRegistered()
     {
-        // (S3) The rejection error text must also reference the current predicate-based API rather than the
-        // removed type-based method names. (S7)
+        // The rejection error text must also reference the current predicate-based API rather than the
+        // removed type-based method names.
         var mediator = Substitute.For<IMediator>();
 
         IMediatorResponse? serialized = null;
@@ -80,11 +72,12 @@ public class MediatorMiddlewareTests
         serializer.SerializeResponse(Arg.Do<IMediatorResponse>(r => serialized = r))
             .Returns("{}");
 
-        var services = CreateServiceProvider(mediator, serializer, configure: o => o.HttpGetConditions.Allow(_ => false));
+        var services = CreateServiceProvider(mediator, serializer);
         var sut = services.GetRequiredService<MediatorMiddleware>();
-
         var response = new FakeResponse();
         var context = new FakeContext(new FakeGetRequest(_message), services, response);
+
+
         await sut.Invoke(context);
 
         await mediator.DidNotReceive().Dispatch(Arg.Any<IMediatorAction>(), Arg.Any<CancellationToken>());
@@ -280,7 +273,7 @@ public class MediatorMiddlewareTests
         var mediator = Substitute.For<IMediator>();
         IMediatorResponse? serialized = null;
         var serializer = Substitute.For<IContractSerializer>();
-        serializer.DeserializeRequest(Arg.Any<string>(), Arg.Any<ICollection<StreamContract>>())
+        serializer.DeserializeRequestAsync(Arg.Any<Stream>(), Arg.Any<ICollection<StreamContract>>(), Arg.Any<CancellationToken>())
             .Returns<IMediatorAction>(_ => throw new InvalidDataException(internalDetail));
         serializer.SerializeResponse(Arg.Do<IMediatorResponse>(r => serialized = r))
             .Returns("{}");
@@ -307,12 +300,12 @@ public class MediatorMiddlewareTests
         }
     }
 
-    private async Task ExecuteRequest(HttpRequest request)
+    private async Task ExecuteRequest(HttpRequest request, Action<ServerMediatorOptions>? configure = null)
     {
         var mediatorResponse = Task.FromResult((IMediatorResponse<string>)new MediatorResponse<string>(true, Array.Empty<object>()));
         var mediator = Substitute.For<IMediator>();
         mediator.Execute<string>(Arg.Any<NopRequest>(), Arg.Any<CancellationToken>()).Returns(mediatorResponse);
-        var services = CreateServiceProvider(mediator);
+        var services = CreateServiceProvider(mediator, configure: configure);
         var sut = services.GetRequiredService<MediatorMiddleware>();
 
         var context = new FakeContext(request, services);

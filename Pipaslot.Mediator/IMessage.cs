@@ -9,9 +9,9 @@ namespace Pipaslot.Mediator;
 /// <remarks>
 /// One ready-made naming for <see cref="IMediatorAction"/>, which is where the contract is documented - notably that the
 /// action goes to a single handler and that <see cref="IMediator.Dispatch"/> reports failure through the returned
-/// <see cref="IMediatorResponse"/> instead of throwing. It adds nothing the root does not have: an action implementing
-/// <c>ICommand</c> of your own behaves identically, and applications that prefer CQRS vocabulary commonly skip this type
-/// entirely - see docs/wiki/9.1.-Custom-action-and-handler-types.md.
+/// <see cref="IMediatorResponse"/> instead of throwing. It adds nothing the root does not have. Applications that prefer
+/// CQRS vocabulary use <see cref="ICommand"/> instead, and a marker of your own works too - see
+/// docs/wiki/9.1.-Custom-action-and-handler-types.md.
 /// <para>
 /// Use <see cref="IRequest{TResponse}"/> when the caller needs data back. Despite the name this is not an event
 /// broadcast to subscribers; for a side channel that does not change the action's result, use

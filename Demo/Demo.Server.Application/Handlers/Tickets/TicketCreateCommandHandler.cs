@@ -7,7 +7,7 @@ using Pipaslot.Mediator.Notifications;
 
 namespace Demo.Server.Application.Handlers.Tickets;
 
-internal class TicketCreateCommandHandler(TicketStore store, IClaimPrincipalAccessor user, INotificationProvider notifications) : IMessageHandler<TicketCreateCommand>
+internal class TicketCreateCommandHandler(TicketStore store, IClaimPrincipalAccessor user, INotificationProvider notifications) : ICommandHandler<TicketCreateCommand>
 {
     public async Task Handle(TicketCreateCommand action, CancellationToken cancellationToken)
     {

@@ -23,8 +23,6 @@ public static class DemoMediatorExtensions
                 o.Endpoint = Constants.CustomMediatorUrl;
                 o.IgnoreReadOnlyProperties = true;
                 o.AddContextAccessor = false; // Reduce overhead per every mediator call
-                // CSRF protection: the server rejects POST requests without this header
-                o.SendClientHeader = true;
                 // Deserialize only known types. Result types of the actions are trusted automatically, but not
                 // the implementations of interfaces nested in them, like the items of the ticket timeline.
                 o.AddCredibleResultAssemblyOf<IHttpGetAllowed>();
@@ -52,12 +50,10 @@ public static class DemoMediatorExtensions
                 s => s.Use<AuthCacheMediatorMiddleware>()))
             // Raises the notifications of root calls only, a nested call passes its notifications to its parent
             .UseNotificationReceiver()
-            // Root calls only. A nested request runs inside a command, which must not be stopped halfway by leaving the page.
-            .UseWhenRootCall(root => root.UseWhenAction<IRequest, CancellationOnNavigationMediatorMiddleware>())
+            // Root queries only. A nested query runs inside a command, which must not be stopped halfway by leaving the page.
+            .UseWhenRootCall(root => root.UseWhenAction<IQuery, CancellationOnNavigationMediatorMiddleware>())
             // The search shows its own progress with a cancel button, which the global spinner would cover.
-            // Not UseActionEvents(): it registers a singleton, which on the server would be shared by all users
-            // TODO: replace by UseActionEvents() once released to version 10
-            .UseWhen(action => action is not TicketSearchQuery, s => s.Use<ActionEventsMiddleware>());
+            .UseWhen(action => action is not TicketSearchQuery, s => s.UseActionEvents());
         return configurator;
     }
 }

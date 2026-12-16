@@ -29,14 +29,15 @@ public class MediatorHttpException(string message, Exception? innerException = n
     /// </summary>
     internal int? StatusCode { get; private init; }
 
-    internal static MediatorHttpException CreateForInvalidRequest(string? content, Exception? innerException = null)
+    // The body is not echoed: it can be large, and a reflected request body ends up in the response and in the logs
+    internal static MediatorHttpException CreateForInvalidRequest(Exception? innerException = null)
     {
-        return new MediatorHttpException($"Request body '{content}' is not valid JSON contract expected by the mediator.", innerException) { IsRequestError = true };
+        return new MediatorHttpException("Request body is not a valid JSON contract expected by the mediator.", innerException) { IsRequestError = true };
     }
 
-    internal static MediatorHttpException CreateForInvalidResponse(string? content, Exception? innerException = null)
+    internal static MediatorHttpException CreateForInvalidResponse(Exception? innerException = null)
     {
-        return new MediatorHttpException($"Response body '{content}' is not valid JSON contract expected by the mediator.", innerException);
+        return new MediatorHttpException("Response body is not a valid JSON contract expected by the mediator.", innerException);
     }
 
     internal static MediatorHttpException CreateForUnregisteredService(Type serviceType)
@@ -83,7 +84,7 @@ public class MediatorHttpException(string message, Exception? innerException = n
     internal static MediatorHttpException CreateForMissingClientHeader()
     {
         return new MediatorHttpException(
-            $"The request does not carry the {MediatorConstants.ClientHeaderName} header required by the server. Enable ClientMediatorOptions.SendClientHeader in AddMediatorClient.")
+            $"The request does not carry the {MediatorConstants.ClientHeaderName} header required by the server. Keep ClientMediatorOptions.SendClientHeader enabled in AddMediatorClient.")
         {
             IsRequestError = true
         };

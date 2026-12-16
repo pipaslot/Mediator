@@ -9,8 +9,7 @@ namespace Pipaslot.Mediator.Configuration;
 /// <remarks>
 /// Not meant to be consumed by applications; use <see cref="Services.IHandlerExistenceChecker"/> to verify registrations.
 /// </remarks>
-[Obsolete("Infrastructure type that will become internal in 10.0. Resolve IHandlerExistenceChecker from the service provider instead.")]
-public interface IActionTypeProvider
+internal interface IActionTypeProvider
 {
     /// <summary>Action types registered at startup, both messages and requests.</summary>
     ICollection<Type> GetActionTypes();

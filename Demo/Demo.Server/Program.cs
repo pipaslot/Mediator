@@ -57,9 +57,8 @@ var mediator = services.AddMediatorServer(o =>
     {
         o.Endpoint = Constants.CustomMediatorUrl;
         o.IgnoreReadOnlyProperties = true;
+        // GET is denied by default, a followed link must not change state
         o.HttpGetConditions.Allow(action => action is IHttpGetAllowed);
-        // CSRF protection: a cross-site form or text/plain POST cannot add the header sent by the mediator client
-        o.RequireClientHeader = true;
     })
     .AddActionsFromAssemblyOf<IHttpGetAllowed>();
 // Log all unhandled exceptions via ILogger.

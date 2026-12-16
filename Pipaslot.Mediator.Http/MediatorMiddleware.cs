@@ -106,18 +106,23 @@ public class MediatorMiddleware(RequestDelegate next, ServerMediatorOptions opti
             var mediator = CreateMediator(context);
             if (!context.Request.HasFormContentType)
             {
-                // Standard JSON expected body or HTTP GET
-                //TODO: read body as stream
-                var body = isPost
-                    ? await GetBody(context).ConfigureAwait(false)
-                    : context.Request.Query.TryGetValue(MediatorConstants.ActionQueryParamName, out var actionQuery)
+                if (isPost)
+                {
+                    // Standard JSON body, deserialized without holding it as a string
+                    action = await serializer.DeserializeRequestAsync(context.Request.Body, [], context.RequestAborted).ConfigureAwait(false);
+                }
+                else
+                {
+                    var query = context.Request.Query.TryGetValue(MediatorConstants.ActionQueryParamName, out var actionQuery)
                         ? actionQuery.ToString()
                         : "";
-                if (string.IsNullOrWhiteSpace(body))
-                {
-                    throw MediatorHttpException.CreateForInvalidRequest(body);
+                    if (string.IsNullOrWhiteSpace(query))
+                    {
+                        throw MediatorHttpException.CreateForInvalidRequest();
+                    }
+
+                    action = serializer.DeserializeRequest(query, []);
                 }
-                action = serializer.DeserializeRequest(body, []);
             }
             else
             {
@@ -205,12 +210,6 @@ public class MediatorMiddleware(RequestDelegate next, ServerMediatorOptions opti
         }
 
         return resolved;
-    }
-
-    private static async Task<string> GetBody(HttpContext context)
-    {
-        using var reader = new StreamReader(context.Request.Body, Encoding.UTF8);
-        return await reader.ReadToEndAsync().ConfigureAwait(false);
     }
 
     private async Task<IMediatorResponse> ExecuteRequest(IMediator mediator, object query, CancellationToken cancellationToken)

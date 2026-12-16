@@ -46,7 +46,7 @@ File downloads and the CSV export are plain links, so they are HTTP GET requests
 
 - **There is no current `HttpContext` inside a circuit.** The accessor registered by `AddMediatorServer` reads the user from it, so the demo replaces `IClaimPrincipalAccessor` by [CircuitClaimPrincipalAccessor](Demo.Server/Identity/CircuitClaimPrincipalAccessor.cs).
 - **The user of a circuit does not change with the cookie.** Signing in and out are static pages which reload the application, but other tabs keep their circuits. Signing out therefore revokes the session on the server ([UserSessionStore](Demo.Server/Identity/UserSessionStore.cs)). The cookie of a revoked session is rejected, and [SessionRevalidatingAuthenticationStateProvider](Demo.Server/Identity/SessionRevalidatingAuthenticationStateProvider.cs) drops the identity of a running circuit within 10 seconds.
-- **Navigation cancels root calls only.** A nested request runs inside a command, which must not be stopped halfway by leaving the page. On the server, nested calls share the circuit with the page, so the [navigation middleware](Demo.Client/DemoMediatorExtensions.cs) skips them.
+- **Navigation cancels root queries only.** A nested query runs inside a command, which must not be stopped halfway by leaving the page. On the server, nested calls share the circuit with the page, so the [navigation middleware](Demo.Client/DemoMediatorExtensions.cs) skips them.
 - **There is no HTTP boundary between the UI and the handlers.** `UseAuthorization()` therefore runs for every call. `UseDirectHttpCallProtection()` would guard the HTTP endpoint only, a component on the server could still call such an action. The demo therefore has no internal actions: every action is called by the user and authorized as such. Logic which runs without a user (sending e-mails, calling the vendor) is a service called by the handlers, e.g. [ICustomerNotifier](Demo.Server.Application/Services/Tickets/ICustomerNotifier.cs). A service is not an action, so it can not be called over HTTP. It checks no permissions either, so a component must not call it directly: handlers and services are `internal` in `Demo.Server.Application`, and a component of the host injecting one does not compile.
 - **Scoped services live as long as the circuit** and are shared by all its mediator calls.
 - **UI middlewares must keep their state per scope**, a singleton is shared by all users. This is why the demo registers `Use<ActionEventsMiddleware>()` and not `UseActionEvents()`.
@@ -57,7 +57,7 @@ File downloads and the CSV export are plain links, so they are HTTP GET requests
 
 - **Everything shipped to the browser is public and can be changed.** Handlers stay on the server, which authorizes and validates every call.
 - **Actions and results have to survive serialization.** Implementations of interfaces nested in a result must be trusted explicitly, see `AddCredibleResultAssemblyOf` in `AddDemoMediatorClient` ([DemoMediatorExtensions.cs](Demo.Client/DemoMediatorExtensions.cs)). Such a mistake does not show up in the `Server` mode.
-- **The HTTP endpoint is authenticated by a cookie, so CSRF matters.** The cookie is `SameSite=Lax` (the ASP.NET Core default), which keeps it out of cross-site POST requests but not out of a followed link. Only the read-only downloads are therefore [allowed over GET](Demo.Contracts/IHttpGetAllowed.cs), and every POST must carry the mediator client header (`SendClientHeader` and `RequireClientHeader`), which a cross-site form or a sibling subdomain can not add without a CORS preflight.
+- **The HTTP endpoint is authenticated by a cookie, so CSRF matters.** The cookie is `SameSite=Lax` (the ASP.NET Core default), which keeps it out of cross-site POST requests but not out of a followed link. Only the read-only downloads are therefore [allowed over GET](Demo.Contracts/IHttpGetAllowed.cs), and every POST must carry the mediator client header (`SendClientHeader` and `RequireClientHeader`, both on by default), which a cross-site form or a sibling subdomain can not add without a CORS preflight.
 - **Every call is a HTTP request,** authorization queries (`Authorize`, `IsAuthorized`) included. The demo caches the answers which depend on the identity only.
 
 ### Prerendering and `Auto`
@@ -89,9 +89,9 @@ Pattern for actions: `{Domain}{Subdomain?}{Action?}{Command|Query}`. The noun co
 
 | Kind | Suffix | Implements | Example |
 |---|---|---|---|
-| Query: reads, returns data, no side effects | `Query` | `IRequest<TResult>` | `TicketListQuery`, `TicketDetailQuery`, `TicketAttachmentDownloadQuery` |
-| Command: changes state | `Command` | `IMessage` if nothing meaningful is returned | `TicketCreateCommand`, `TicketCommentAddCommand`, `TicketCloseCommand` |
-| Handler | `{Action}Handler` | `IMessageHandler<>` / `IRequestHandler<,>` | `TicketCloseCommandHandler` |
+| Query: reads, returns data, no side effects | `Query` | `IQuery<TResult>` | `TicketListQuery`, `TicketDetailQuery`, `TicketAttachmentDownloadQuery` |
+| Command: changes state | `Command` | `ICommand`, or `ICommand<TResult>` when the caller needs a result such as a new id | `TicketCreateCommand`, `TicketCommentAddCommand`, `TicketCloseCommand` |
+| Handler | `{Action}Handler` | `ICommandHandler<>` / `ICommandHandler<,>` / `IQueryHandler<,>` | `TicketCloseCommandHandler` |
 | Data carried by an action or returned by a query | `Dto` | – | `TicketListItemDto`, `TicketDetailDto`, `TicketAttachmentUploadDto` |
 | FluentValidation rules of a DTO, next to it in Contracts | `{Dto}Validator` | `AbstractValidator<>` | `TicketCreateDtoValidator` |
 | Routable page | `Page` | – | `TicketListPage`, `TicketDetailPage` |

@@ -2,12 +2,11 @@
 using Pipaslot.Mediator.Abstractions;
 using Pipaslot.Mediator.Http.Configuration;
 using Pipaslot.Mediator.Http.Serialization;
-using Pipaslot.Mediator.Http.Serialization.V3;
 using System.Collections.Generic;
 using System.Linq;
-using static Pipaslot.Mediator.Http.Tests.Serialization.V3.JsonContractSerializer_CommonTests;
+using static Pipaslot.Mediator.Http.Tests.Serialization.JsonContractSerializer_CommonTests;
 
-namespace Pipaslot.Mediator.Http.Tests.Serialization.V3;
+namespace Pipaslot.Mediator.Http.Tests.Serialization;
 
 public class JsonContractSerializer_InterfaceTests : ContractSerializer_InterfaceTestBase
 {
@@ -21,7 +20,7 @@ public class JsonContractSerializer_InterfaceTests : ContractSerializer_Interfac
     public void SerializeRequest_InterfaceArrayProperty_SerializeAsSpecificType()
     {
         var expected =
-            @"{""$type"":""Pipaslot.Mediator.Http.Tests.Serialization.V3.JsonContractSerializer_CommonTests\u002BMessageWithInterfaceArrayProperty, Pipaslot.Mediator.Http.Tests"",""Contracts"":[{""$type"":""Pipaslot.Mediator.Http.Tests.Serialization.V3.JsonContractSerializer_CommonTests\u002BContract, Pipaslot.Mediator.Http.Tests"",""Name"":""Contract name""}]}";
+            @"{""$type"":""Pipaslot.Mediator.Http.Tests.Serialization.JsonContractSerializer_CommonTests\u002BMessageWithInterfaceArrayProperty, Pipaslot.Mediator.Http.Tests"",""Contracts"":[{""$type"":""Pipaslot.Mediator.Http.Tests.Serialization.JsonContractSerializer_CommonTests\u002BContract, Pipaslot.Mediator.Http.Tests"",""Name"":""Contract name""}]}";
         var contract = new Contract { Name = "Contract name" };
         var action = new MessageWithInterfaceArrayProperty { Contracts = [contract] };
         var sut = CreateSerializer();
@@ -34,7 +33,7 @@ public class JsonContractSerializer_InterfaceTests : ContractSerializer_Interfac
     public void SerializeRequest_InterfaceCollectionProperty_SerializeAsSpecificType()
     {
         var expected =
-            @"{""$type"":""Pipaslot.Mediator.Http.Tests.Serialization.V3.JsonContractSerializer_CommonTests\u002BMessageWithInterfaceCollectionProperty, Pipaslot.Mediator.Http.Tests"",""Contracts"":[{""$type"":""Pipaslot.Mediator.Http.Tests.Serialization.V3.JsonContractSerializer_CommonTests\u002BContract, Pipaslot.Mediator.Http.Tests"",""Name"":""Contract name""}]}";
+            @"{""$type"":""Pipaslot.Mediator.Http.Tests.Serialization.JsonContractSerializer_CommonTests\u002BMessageWithInterfaceCollectionProperty, Pipaslot.Mediator.Http.Tests"",""Contracts"":[{""$type"":""Pipaslot.Mediator.Http.Tests.Serialization.JsonContractSerializer_CommonTests\u002BContract, Pipaslot.Mediator.Http.Tests"",""Name"":""Contract name""}]}";
         var contract = new Contract { Name = "Contract name" };
         var action = new MessageWithInterfaceCollectionProperty { Contracts = [contract] };
         var sut = CreateSerializer();
@@ -47,7 +46,7 @@ public class JsonContractSerializer_InterfaceTests : ContractSerializer_Interfac
     public void SerializeResponse_InterfaceCollection_SerializeAsSpecificType()
     {
         var expected =
-            @"{""Success"":true,""Results"":[{""$type"":""Pipaslot.Mediator.Http.Tests.Serialization.V3.JsonContractSerializer_CommonTests\u002BIContract[], Pipaslot.Mediator.Http.Tests"",""Items"":[{""$type"":""Pipaslot.Mediator.Http.Tests.Serialization.V3.JsonContractSerializer_CommonTests\u002BContract, Pipaslot.Mediator.Http.Tests"",""Name"":""Contract name""}]}]}";
+            @"{""Success"":true,""Results"":[{""$type"":""Pipaslot.Mediator.Http.Tests.Serialization.JsonContractSerializer_CommonTests\u002BIContract[], Pipaslot.Mediator.Http.Tests"",""Items"":[{""$type"":""Pipaslot.Mediator.Http.Tests.Serialization.JsonContractSerializer_CommonTests\u002BContract, Pipaslot.Mediator.Http.Tests"",""Name"":""Contract name""}]}]}";
         var contract = new Contract { Name = "Contract name" };
         var response = new MediatorResponse(true, [new IContract[] { contract }]);
         var sut = CreateSerializer();

@@ -9,9 +9,9 @@ namespace Pipaslot.Mediator;
 /// <remarks>
 /// One ready-made naming for <see cref="IMediatorAction{TResult}"/>, which is where the contract is documented - notably
 /// that <see cref="IMediator.Execute{TResult}"/> hands back an <see cref="IMediatorResponse{TResult}"/> wrapper rather
-/// than a bare <typeparamref name="TResponse"/>. It adds nothing the root does not have: the mediator treats an action
-/// implementing <c>IQuery&lt;TResult&gt;</c> of your own exactly the same, and applications that prefer CQRS vocabulary
-/// commonly skip this type entirely - see docs/wiki/9.1.-Custom-action-and-handler-types.md.
+/// than a bare <typeparamref name="TResponse"/>. It adds nothing the root does not have. Applications that prefer CQRS
+/// vocabulary use <see cref="IQuery{TResult}"/> or <see cref="ICommand{TResult}"/> instead, and a marker of your own
+/// works too - see docs/wiki/9.1.-Custom-action-and-handler-types.md.
 /// <para>
 /// Use <see cref="IMessage"/> for an action which returns nothing.
 /// </para>

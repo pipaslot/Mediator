@@ -7,7 +7,7 @@ using Pipaslot.Mediator.Authorization;
 namespace Demo.Server.Application.Handlers.Tickets;
 
 internal class TicketAssignCommandHandler(TicketStore store, IClaimPrincipalAccessor user)
-    : IMessageHandler<TicketAssignCommand>, IHandlerAuthorization<TicketAssignCommand>
+    : ICommandHandler<TicketAssignCommand>, IHandlerAuthorization<TicketAssignCommand>
 {
     public IPolicy Authorize(TicketAssignCommand action) => TicketPolicies.Access(store, user, action.TicketId, ticket => TicketPolicies.Assign(ticket, user));
 

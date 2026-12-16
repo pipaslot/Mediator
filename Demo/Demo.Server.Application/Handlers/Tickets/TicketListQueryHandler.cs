@@ -6,7 +6,7 @@ using Pipaslot.Mediator.Authorization;
 
 namespace Demo.Server.Application.Handlers.Tickets;
 
-internal class TicketListQueryHandler(TicketStore store, IClaimPrincipalAccessor user) : IRequestHandler<TicketListQuery, TicketListItemDto[]>
+internal class TicketListQueryHandler(TicketStore store, IClaimPrincipalAccessor user) : IQueryHandler<TicketListQuery, TicketListItemDto[]>
 {
     public Task<TicketListItemDto[]> Handle(TicketListQuery action, CancellationToken cancellationToken)
     {

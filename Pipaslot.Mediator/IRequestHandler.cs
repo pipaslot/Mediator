@@ -10,7 +10,7 @@ namespace Pipaslot.Mediator;
 /// One ready-made naming for <see cref="IMediatorHandler{TAction,TResult}"/>, which is where the contract is documented -
 /// registration, the one-handler-per-action rule, and how to fail an action. Registration never sees this interface: it
 /// registers the handler under the closed <see cref="IMediatorHandler{TAction,TResult}"/> underneath, so implementing
-/// that root directly, or an <c>IQueryHandler&lt;TQuery,TResult&gt;</c> of your own, is equally valid - see
+/// that root directly, or <see cref="IQueryHandler{TQuery,TResult}"/>, is equally valid - see
 /// docs/wiki/9.1.-Custom-action-and-handler-types.md.
 /// <para>
 /// Use <see cref="IMessageHandler{TMessage}"/> for actions that return nothing.

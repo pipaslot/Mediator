@@ -5,7 +5,7 @@ using Pipaslot.Mediator.Notifications;
 namespace Demo.Server.Application.MediatorMiddlewares;
 
 /// <summary>
-/// Shows a generic success notification after a command (<see cref="IMessage"/>) completes, unless its handler already
+/// Shows a generic success notification after a command (<see cref="ICommand"/>) completes, unless its handler already
 /// reported its own success (e.g. <c>Ticket #1 was created.</c>). Queries never get one.
 /// <para>
 /// Must run inside <c>UseNotificationReceiver()</c>, so that the receiver publishes the added notification. A failed
@@ -22,7 +22,7 @@ internal sealed class SuccessNotificationMiddleware : IMediatorMiddleware
 
         // A nested command is a part of the outer one: one notification per user action
         if (context.IsNested
-            || context.Action is not IMessage
+            || context.Action is not ICommand
             || context.Status != ExecutionStatus.Succeeded
             || context.Results.OfType<Notification>().Any(n => n.Type == NotificationType.Success))
         {

@@ -4,10 +4,10 @@ namespace Pipaslot.Mediator.Abstractions;
 /// Top level action marker for action without returning data. Connects actions returning result with those not not returning data to be processed by Mediator.
 /// </summary>
 /// <remarks>
-/// This is what the mediator actually dispatches on. Everything above it - <see cref="IMessage"/>, or a marker of your own
-/// such as <c>ICommand</c> - is naming, and the pipeline never looks at it: an action is recognized by implementing this
+/// This is what the mediator actually dispatches on. Everything above it - <see cref="IMessage"/>, <see cref="ICommand"/>, or a
+/// marker of your own - is naming, and the pipeline never looks at it: an action is recognized by implementing this
 /// interface, whether directly or through any number of intermediate interfaces. Define your own vocabulary whenever
-/// Request/Message does not fit the domain; see docs/wiki/9.1.-Custom-action-and-handler-types.md.
+/// neither Request/Message nor Command/Query fits the domain; see docs/wiki/9.1.-Custom-action-and-handler-types.md.
 /// <para>
 /// An action is a DTO carrying the input parameters and no behavior - over the HTTP transport it is serialized as-is, so
 /// keep it free of services and non-serializable state. It is delivered to a single handler, which makes it the "command"
@@ -22,8 +22,7 @@ namespace Pipaslot.Mediator.Abstractions;
 /// // Built-in naming
 /// public record DeleteUser(int Id) : IMessage;
 ///
-/// // Or your own, equivalent as far as the mediator is concerned
-/// public interface ICommand : IMediatorAction;
+/// // Or the CQRS naming, equivalent as far as the mediator is concerned
 /// public record DeleteUser(int Id) : ICommand;
 ///
 /// var response = await mediator.Dispatch(new DeleteUser(42));
@@ -40,8 +39,8 @@ public interface IMediatorAction;
 /// </summary>
 /// <remarks>
 /// The result-carrying root, dispatched through <see cref="IMediator.Execute{TResult}"/>. As with
-/// <see cref="IMediatorAction"/>, the marker above it - <see cref="IRequest{TResponse}"/> or a <c>IQuery&lt;TResult&gt;</c>
-/// of your own - is naming only.
+/// <see cref="IMediatorAction"/>, the marker above it - <see cref="IRequest{TResponse}"/>, <see cref="IQuery{TResult}"/>,
+/// <see cref="ICommand{TResult}"/> or a marker of your own - is naming only.
 /// <para>
 /// Despite the shared vocabulary this is not MediatR's <c>IRequest&lt;TResponse&gt;</c>:
 /// <see cref="IMediator.Execute{TResult}"/> returns <see cref="IMediatorResponse{TResult}"/> - a wrapper carrying the
@@ -55,8 +54,7 @@ public interface IMediatorAction;
 /// // Built-in naming
 /// public record GetUser(int Id) : IRequest&lt;UserDto&gt;;
 ///
-/// // Or your own
-/// public interface IQuery&lt;TResult&gt; : IMediatorAction&lt;TResult&gt;;
+/// // Or the CQRS naming
 /// public record GetUser(int Id) : IQuery&lt;UserDto&gt;;
 ///
 /// var response = await mediator.Execute(new GetUser(42));

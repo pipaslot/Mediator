@@ -6,7 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 
-namespace Pipaslot.Mediator.Http.Serialization.V3.Converters;
+namespace Pipaslot.Mediator.Http.Serialization.Converters;
 
 /// <summary>
 /// Replaces stream properties of an action by an identifier on write and resolves the identifier back to the received stream on read.

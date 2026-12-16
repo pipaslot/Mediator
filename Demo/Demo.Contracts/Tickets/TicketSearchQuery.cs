@@ -4,4 +4,4 @@ namespace Demo.Contracts.Tickets;
 /// Intentionally slow, so it can be cancelled
 /// </summary>
 [AuthenticatedPolicy]
-public record TicketSearchQuery(string Query) : IRequest<TicketListItemDto[]>;
+public record TicketSearchQuery(string Query) : IQuery<TicketListItemDto[]>;
