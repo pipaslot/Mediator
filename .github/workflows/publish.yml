@@ -49,7 +49,7 @@ jobs:
       # of the package, so a forgotten move doesn't block the release - it is fixed in a follow-up PR.
       - name: Check analyzer rules were shipped
         run: |
-          if grep -qE '^[A-Za-z]+[0-9]+ *\|' Pipaslot.Mediator.Analyzers/AnalyzerReleases.Unshipped.md; then
+          if grep -qE '^[A-Za-z]+[0-9]+ *\|' src/Pipaslot.Mediator.Analyzers/AnalyzerReleases.Unshipped.md; then
             echo "::warning::AnalyzerReleases.Unshipped.md still has rule entries. Run 'pwsh ./scripts/ship-analyzer-rules.ps1 -Version ${{ steps.resolve.outputs.version }}' and merge the result to main."
           fi
 
@@ -75,10 +75,10 @@ jobs:
       # Publish
 
       - name: Pack Core
-        run: dotnet pack Pipaslot.Mediator/Pipaslot.Mediator.csproj -c Release -o ./packed/
+        run: dotnet pack src/Pipaslot.Mediator/Pipaslot.Mediator.csproj -c Release -o ./packed/
 
       - name: Pack Http
-        run: dotnet pack Pipaslot.Mediator.Http/Pipaslot.Mediator.Http.csproj -c Release -o ./packed/
+        run: dotnet pack src/Pipaslot.Mediator.Http/Pipaslot.Mediator.Http.csproj -c Release -o ./packed/
 
       - name: Verify package version
         env:

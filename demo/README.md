@@ -12,7 +12,7 @@ A small helpdesk built as a Blazor Web App. Customers create tickets with attach
 ## Run it
 
 ```bash
-dotnet run --project Demo/Demo.Server --launch-profile wasm
+dotnet run --project demo/Demo.Server --launch-profile wasm
 ```
 
 The profiles are `server`, `wasm`, `wasm-noprerender` and `auto`, all on `http://localhost:5000`. They set `Demo__RenderMode` (`Server`, `WebAssembly`, `Auto`) and `Demo__Prerender`. The badge in the top bar shows the configured mode and where the page runs right now.

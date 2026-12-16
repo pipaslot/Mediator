@@ -3,10 +3,10 @@
     <Project Path="benchmarks/Pipaslot.Mediator.Benchmarks/Pipaslot.Mediator.Benchmarks.csproj" />
   </Folder>
   <Folder Name="/Demo/">
-    <Project Path="Demo/Demo.Client/Demo.Client.csproj" />
-    <Project Path="Demo/Demo.Server/Demo.Server.csproj" />
-    <Project Path="Demo/Demo.Server.Application/Demo.Server.Application.csproj" />
-    <Project Path="Demo/Demo.Contracts/Demo.Contracts.csproj" />
+    <Project Path="demo/Demo.Client/Demo.Client.csproj" />
+    <Project Path="demo/Demo.Server/Demo.Server.csproj" />
+    <Project Path="demo/Demo.Server.Application/Demo.Server.Application.csproj" />
+    <Project Path="demo/Demo.Contracts/Demo.Contracts.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".gitignore" />
@@ -23,7 +23,7 @@
     <Project Path="tests/Pipaslot.Mediator.Tests.InvalidActions/Pipaslot.Mediator.Tests.InvalidActions.csproj" />
     <Project Path="tests/Pipaslot.Mediator.Tests/Pipaslot.Mediator.Tests.csproj" />
   </Folder>
-  <Project Path="Pipaslot.Mediator.Analyzers/Pipaslot.Mediator.Analyzers.csproj" />
-  <Project Path="Pipaslot.Mediator.Http/Pipaslot.Mediator.Http.csproj" />
-  <Project Path="Pipaslot.Mediator/Pipaslot.Mediator.csproj" />
+  <Project Path="src/Pipaslot.Mediator.Analyzers/Pipaslot.Mediator.Analyzers.csproj" />
+  <Project Path="src/Pipaslot.Mediator.Http/Pipaslot.Mediator.Http.csproj" />
+  <Project Path="src/Pipaslot.Mediator/Pipaslot.Mediator.csproj" />
 </Solution>

@@ -19,11 +19,11 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Pipaslot.Mediator.Analyzers\Pipaslot.Mediator.Analyzers.csproj"/>
+        <ProjectReference Include="..\..\src\Pipaslot.Mediator.Analyzers\Pipaslot.Mediator.Analyzers.csproj"/>
         <!-- Pinned to net8.0 so the referenced assembly's corelib version matches ReferenceAssemblies.Net.Net80
              used by the analyzer test sources below - the default net10.0 build would reference a newer
              System.Runtime than those reference assemblies provide, and csc rejects that (CS1705). -->
-        <ProjectReference Include="..\..\Pipaslot.Mediator\Pipaslot.Mediator.csproj" SetTargetFramework="TargetFramework=net8.0"/>
+        <ProjectReference Include="..\..\src\Pipaslot.Mediator\Pipaslot.Mediator.csproj" SetTargetFramework="TargetFramework=net8.0"/>
     </ItemGroup>
 
     <ItemGroup>
