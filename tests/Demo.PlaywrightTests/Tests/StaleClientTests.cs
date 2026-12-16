@@ -21,5 +21,5 @@ public class StaleClientTests : BaseTest
         response.GetErrorMessage().ShouldContain(nameof(RemovedQuery));
     }
 
-    private record RemovedQuery : IRequest<string>;
+    private record RemovedQuery : IQuery<string>;
 }

@@ -8,7 +8,7 @@ using Pipaslot.Mediator.Notifications;
 namespace Demo.Server.Application.Handlers.Tickets;
 
 internal class TicketCloseCommandHandler(TicketStore store, IClaimPrincipalAccessor user, ICustomerNotifier customerNotifier, INotificationProvider notifications)
-    : IMessageHandler<TicketCloseCommand>, IHandlerAuthorization<TicketCloseCommand>
+    : ICommandHandler<TicketCloseCommand>, IHandlerAuthorization<TicketCloseCommand>
 {
     public IPolicy Authorize(TicketCloseCommand action) => TicketPolicies.Access(store, user, action.TicketId, ticket => TicketPolicies.Close(ticket, user));
 

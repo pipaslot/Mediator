@@ -6,7 +6,7 @@ using Pipaslot.Mediator.Authorization;
 
 namespace Demo.Server.Application.Handlers.Tickets;
 
-internal class TicketSearchQueryHandler(TicketStore store, IClaimPrincipalAccessor user) : IRequestHandler<TicketSearchQuery, TicketListItemDto[]>
+internal class TicketSearchQueryHandler(TicketStore store, IClaimPrincipalAccessor user) : IQueryHandler<TicketSearchQuery, TicketListItemDto[]>
 {
     private static readonly TimeSpan Delay = TimeSpan.FromSeconds(2);
 
