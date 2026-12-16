@@ -1,25 +1,13 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFrameworks>net6.0;net7.0;net8.0;net9.0;net10.0</TargetFrameworks>
-        <LangVersion>latest</LangVersion>
-        <Nullable>enable</Nullable>
-        <GenerateDocumentationFile>true</GenerateDocumentationFile>
-        <MinVerTagPrefix>v</MinVerTagPrefix>
         <PackageId>Pipaslot.Mediator</PackageId>
         <AssemblyName>Pipaslot.Mediator</AssemblyName>
-        <Authors>Petr Stipek</Authors>
         <Description>
             Mediator pattern with action handler execution wrapped in middlewares (Similar to ASP.NET Core Middlewares).
         </Description>
-        <RepositoryUrl>https://github.com/pipaslot/Mediator.git</RepositoryUrl>
-        <RepositoryType>git</RepositoryType>
-        <PackageLicenseExpression>MIT</PackageLicenseExpression>
     </PropertyGroup>
 
-    <PropertyGroup>
-        <WarningsAsErrors>$(WarningsAsErrors);NU1605;CAC001</WarningsAsErrors>
-    </PropertyGroup>
     <ItemGroup Condition=" '$(TargetFramework)' == 'net6.0' ">
         <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="6.0.0"/>
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="6.0.1"/>
@@ -50,14 +38,6 @@
         <InternalsVisibleTo Include="Pipaslot.Mediator.Tests"/>
         <InternalsVisibleTo Include="Pipaslot.Mediator.Http"/>
         <InternalsVisibleTo Include="Pipaslot.Mediator.Http.Tests"/>
-    </ItemGroup>
-
-    <ItemGroup>
-        <PackageReference Include="ConfigureAwaitChecker.Analyzer" Version="5.0.0.1">
-            <PrivateAssets>all</PrivateAssets>
-            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-        </PackageReference>
-        <PackageReference Include="MinVer" Version="7.0.0" PrivateAssets="All" />
     </ItemGroup>
 
     <ItemGroup>

@@ -48,7 +48,7 @@ Release notes live in [GitHub Releases](https://github.com/pipaslot/Mediator/rel
 
 ## Releasing
 
-1. **Analyzer rules (only if `Pipaslot.Mediator.Analyzers/AnalyzerReleases.Unshipped.md` has rule entries)** — move them to `AnalyzerReleases.Shipped.md` under `## Release X.Y.Z` and merge that to `main` first:
+1. **Analyzer rules (only if `src/Pipaslot.Mediator.Analyzers/AnalyzerReleases.Unshipped.md` has rule entries)** — move them to `AnalyzerReleases.Shipped.md` under `## Release X.Y.Z` and merge that to `main` first:
    ```bash
    pwsh ./scripts/ship-analyzer-rules.ps1 -Version X.Y.Z
    ```

@@ -1,0 +1,36 @@
+<Project>
+
+    <!-- Settings shared by every project under src/. Tests have their own tests/Directory.Build.props. -->
+    <PropertyGroup>
+        <LangVersion>latest</LangVersion>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <!-- The published NuGet libraries. The analyzer is excluded: it targets netstandard2.0, is never packed on its own
+         and ships inside the Pipaslot.Mediator package, so it must not get MinVer's version or the package metadata. -->
+    <PropertyGroup>
+        <IsPipaslotPackage Condition="'$(MSBuildProjectName)' != 'Pipaslot.Mediator.Analyzers'">true</IsPipaslotPackage>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(IsPipaslotPackage)' == 'true'">
+        <!-- Published for consumers on older TFMs; keep the API compatible across the whole range. -->
+        <TargetFrameworks>net6.0;net7.0;net8.0;net9.0;net10.0</TargetFrameworks>
+        <!-- Ships the XML documentation inside the package. -->
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <WarningsAsErrors>$(WarningsAsErrors);NU1605;CAC001</WarningsAsErrors>
+        <MinVerTagPrefix>v</MinVerTagPrefix>
+        <Authors>Petr Stipek</Authors>
+        <RepositoryUrl>https://github.com/pipaslot/Mediator.git</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(IsPipaslotPackage)' == 'true'">
+        <PackageReference Include="ConfigureAwaitChecker.Analyzer" Version="5.0.0.1">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="MinVer" Version="7.0.0" PrivateAssets="All" />
+    </ItemGroup>
+
+</Project>

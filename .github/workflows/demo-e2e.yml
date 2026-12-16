@@ -43,7 +43,7 @@ jobs:
 
       - name: Build
         run: |
-          dotnet build Demo/Demo.Server
+          dotnet build demo/Demo.Server
           dotnet build tests/Demo.PlaywrightTests
 
       - name: Cache Playwright browsers
@@ -65,7 +65,7 @@ jobs:
           Demo__RenderMode: ${{ matrix.render-mode }}
           Demo__Prerender: ${{ matrix.prerender }}
         run: |
-          nohup dotnet run --project Demo/Demo.Server --no-build --no-launch-profile > app.log 2>&1 &
+          nohup dotnet run --project demo/Demo.Server --no-build --no-launch-profile > app.log 2>&1 &
           curl --silent --show-error --fail --output /dev/null --retry 30 --retry-delay 2 --retry-all-errors "$APP_URL"
 
       - name: Test

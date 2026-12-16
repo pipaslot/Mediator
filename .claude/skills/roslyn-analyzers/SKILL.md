@@ -40,7 +40,7 @@ the officially documented pattern.
 
 ## Project layout
 
-- `Pipaslot.Mediator.Analyzers/` - the analyzer itself, one file per rule (`DiagnosticDescriptors.cs`
+- `src/Pipaslot.Mediator.Analyzers/` - the analyzer itself, one file per rule (`DiagnosticDescriptors.cs`
   holds every rule's `DiagnosticDescriptor`; keep them in one file so IDs, categories, and severities are
   reviewable at a glance instead of scattered).
 - `tests/Pipaslot.Mediator.Analyzers.Tests/` - one `<Rule>Tests.cs` per analyzer, plus the shared
@@ -122,7 +122,7 @@ than whatever `ReferenceAssemblies.Net.NetXX` the analyzer test source compiles 
 `CS1705`. Pin the reference to a TFM that has a matching `ReferenceAssemblies` set:
 
 ```xml
-<ProjectReference Include="..\..\Pipaslot.Mediator\Pipaslot.Mediator.csproj" SetTargetFramework="TargetFramework=net8.0"/>
+<ProjectReference Include="..\..\src\Pipaslot.Mediator\Pipaslot.Mediator.csproj" SetTargetFramework="TargetFramework=net8.0"/>
 ```
 
 and set `TestState.ReferenceAssemblies = ReferenceAssemblies.Net.Net80` (or whichever TFM you pinned to)
@@ -172,8 +172,8 @@ packages the whole `Pipaslot.Mediator.Analyzers.dll`, not per-rule), but if a ne
 consumer, this is the first place to check - confirm with:
 
 ```bash
-dotnet pack Pipaslot.Mediator/Pipaslot.Mediator.csproj -c Debug -p:Version=0.0.1-local
-unzip -l Pipaslot.Mediator/bin/Debug/Pipaslot.Mediator.*.nupkg | grep analyzers
+dotnet pack src/Pipaslot.Mediator/Pipaslot.Mediator.csproj -c Debug -p:Version=0.0.1-local
+unzip -l src/Pipaslot.Mediator/bin/Debug/Pipaslot.Mediator.*.nupkg | grep analyzers
 ```
 
 **Release tracking files.** `AnalyzerReleases.Shipped.md`/`AnalyzerReleases.Unshipped.md` are required by
@@ -188,11 +188,11 @@ padding spaces) rather than reformatting it for alignment, or the parser rejects
 Run all of these before considering a rule done - each one catches a different failure mode, and skipping
 one is how a rule that "works" in isolation turns out to break something else:
 
-1. `dotnet build Pipaslot.Mediator.Analyzers/Pipaslot.Mediator.Analyzers.csproj` - the rule compiles clean
+1. `dotnet build src/Pipaslot.Mediator.Analyzers/Pipaslot.Mediator.Analyzers.csproj` - the rule compiles clean
    (0 warnings; RS2007/RS2008 point at the release-tracking files above).
 2. `dotnet test tests/Pipaslot.Mediator.Analyzers.Tests/...` - the rule's own tests pass, positive and
    negative.
-3. `dotnet build Pipaslot.Mediator.slnx` - **the whole solution**, including `Demo/` and both existing
+3. `dotnet build Pipaslot.Mediator.slnx` - **the whole solution**, including `demo/` and both existing
    test projects. This is the real false-positive check: zero noise there is the bar every rule has to
    clear, and it's the only way to catch a rule that fires on a pattern the library's own code (or the
    Demo app) legitimately uses.
@@ -200,7 +200,7 @@ one is how a rule that "works" in isolation turns out to break something else:
    touches anything HTTP-adjacent) - confirms the dogfooding `ProjectReference` didn't change build
    behavior for the existing suite.
 5. `dotnet pack` + inspect the `.nupkg` contents (see [Packaging](#wiring-a-new-rule-into-the-shipped-package)
-   above) if you touched anything under `Pipaslot.Mediator.Analyzers/` or the packaging target itself.
+   above) if you touched anything under `src/Pipaslot.Mediator.Analyzers/` or the packaging target itself.
 
 ## Documentation
 

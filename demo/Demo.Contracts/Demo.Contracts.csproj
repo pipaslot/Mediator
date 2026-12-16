@@ -8,9 +8,9 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Pipaslot.Mediator\Pipaslot.Mediator.csproj" />
-        <ProjectReference Include="..\..\Pipaslot.Mediator.Http\Pipaslot.Mediator.Http.csproj" />
-        <ProjectReference Include="..\..\Pipaslot.Mediator.Analyzers\Pipaslot.Mediator.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+        <ProjectReference Include="..\..\src\Pipaslot.Mediator\Pipaslot.Mediator.csproj" />
+        <ProjectReference Include="..\..\src\Pipaslot.Mediator.Http\Pipaslot.Mediator.Http.csproj" />
+        <ProjectReference Include="..\..\src\Pipaslot.Mediator.Analyzers\Pipaslot.Mediator.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     </ItemGroup>
 
     <ItemGroup>

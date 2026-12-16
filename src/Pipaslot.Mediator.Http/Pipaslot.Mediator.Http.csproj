@@ -1,24 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFrameworks>net6.0;net7.0;net8.0;net9.0;net10.0</TargetFrameworks>
-        <GenerateDocumentationFile>true</GenerateDocumentationFile>
-        <MinVerTagPrefix>v</MinVerTagPrefix>
         <PackageId>Pipaslot.Mediator.Http</PackageId>
         <AssemblyName>Pipaslot.Mediator.Http</AssemblyName>
-        <Authors>Petr Stipek</Authors>
         <Description>
             Extends Pipaslot.Mediator to communicate over HTTP
         </Description>
-        <RepositoryUrl>https://github.com/pipaslot/Mediator.git</RepositoryUrl>
-        <RepositoryType>git</RepositoryType>
-        <PackageLicenseExpression>MIT</PackageLicenseExpression>
-        <Nullable>enable</Nullable>
-        <LangVersion>latest</LangVersion>
-    </PropertyGroup>
-
-    <PropertyGroup>
-        <WarningsAsErrors>$(WarningsAsErrors);NU1605;CAC001</WarningsAsErrors>
     </PropertyGroup>
 
     <ItemGroup>
@@ -54,11 +41,4 @@
         <InternalsVisibleTo Include="Pipaslot.Mediator.Http.Tests"/>
     </ItemGroup>
 
-    <ItemGroup>
-        <PackageReference Include="ConfigureAwaitChecker.Analyzer" Version="5.0.0.1">
-            <PrivateAssets>all</PrivateAssets>
-            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-        </PackageReference>
-        <PackageReference Include="MinVer" Version="7.0.0" PrivateAssets="All" />
-    </ItemGroup>
 </Project>

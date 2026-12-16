@@ -22,7 +22,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Pipaslot.Mediator.Tests.InvalidActions\Pipaslot.Mediator.Tests.InvalidActions.csproj"/>
-        <ProjectReference Include="..\..\Pipaslot.Mediator\Pipaslot.Mediator.csproj"/>
+        <ProjectReference Include="..\..\src\Pipaslot.Mediator\Pipaslot.Mediator.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

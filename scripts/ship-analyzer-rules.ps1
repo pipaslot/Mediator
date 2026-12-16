@@ -23,10 +23,10 @@
     The release version, e.g. "9.1.0".
 
 .PARAMETER ShippedPath
-    Path to AnalyzerReleases.Shipped.md. Defaults to the file in Pipaslot.Mediator.Analyzers.
+    Path to AnalyzerReleases.Shipped.md. Defaults to the file in src/Pipaslot.Mediator.Analyzers.
 
 .PARAMETER UnshippedPath
-    Path to AnalyzerReleases.Unshipped.md. Defaults to the file in Pipaslot.Mediator.Analyzers.
+    Path to AnalyzerReleases.Unshipped.md. Defaults to the file in src/Pipaslot.Mediator.Analyzers.
 
 .EXAMPLE
     ./scripts/ship-analyzer-rules.ps1 -Version 9.1.0
@@ -44,8 +44,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
-if (-not $ShippedPath) { $ShippedPath = Join-Path $repoRoot 'Pipaslot.Mediator.Analyzers/AnalyzerReleases.Shipped.md' }
-if (-not $UnshippedPath) { $UnshippedPath = Join-Path $repoRoot 'Pipaslot.Mediator.Analyzers/AnalyzerReleases.Unshipped.md' }
+if (-not $ShippedPath) { $ShippedPath = Join-Path $repoRoot 'src/Pipaslot.Mediator.Analyzers/AnalyzerReleases.Shipped.md' }
+if (-not $UnshippedPath) { $UnshippedPath = Join-Path $repoRoot 'src/Pipaslot.Mediator.Analyzers/AnalyzerReleases.Unshipped.md' }
 
 # Table header is whitespace-sensitive (RS2007) - reuse the exact line rather than reformatting it.
 $analyzerTableHeader = 'Rule ID | Category | Severity | Notes'
