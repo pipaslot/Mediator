@@ -218,6 +218,60 @@ public class PolicyResolverTests
         Assert.True(result);
     }
 
+    [Fact]
+    public async Task GetPolicies_RepeatedCallForSameTypes_ResolvesSamePolicyCount()
+    {
+        var action = new ActionAuthorizedByAttrAndInterface();
+        object[] handlers =
+        [
+            new NoAuthorizationHandlerAttribute(),
+            new NoAuthorizationHandlerAuthorizationHandler(),
+            new NoAuthorizationHandlerAuthorizationAsyncHandler()
+        ];
+        await PolicyResolver.GetPolicies(action, handlers, CancellationToken.None);
+
+        var policies = await PolicyResolver.GetPolicies(action, handlers, CancellationToken.None);
+
+        Assert.Equal(5, policies.Count);
+    }
+
+    [Fact]
+    public async Task GetPolicies_HandlerReturnsDifferentPolicyPerAction_CallsHandlerOnEveryCall()
+    {
+        var handler = new RoleFromActionHandler();
+
+        var first = await PolicyResolver.GetPolicies(new ActionWithRole("A"), [handler], CancellationToken.None);
+        var second = await PolicyResolver.GetPolicies(new ActionWithRole("B"), [handler], CancellationToken.None);
+
+        Assert.Equal(["A", "B"], handler.AuthorizedRoles);
+        Assert.NotSame(Assert.Single(first), Assert.Single(second));
+    }
+
+    [Fact]
+    public async Task GetPolicies_ExplicitlyImplementedSyncAuthorization_ResolveSinglePolicy()
+    {
+        await RunGetPolicies(
+            new NoAuthorization(),
+            1,
+            new ExplicitAuthorizationHandler());
+    }
+
+    [Fact]
+    public async Task GetPolicies_ExplicitlyImplementedAsyncAuthorization_ResolveSinglePolicy()
+    {
+        await RunGetPolicies(
+            new NoAuthorization(),
+            1,
+            new ExplicitAuthorizationAsyncHandler());
+    }
+
+    [Fact]
+    public async Task GetPolicies_HandlerAuthorizesTwoActionTypes_ThrowsAmbiguousMatch()
+    {
+        await Assert.ThrowsAsync<System.Reflection.AmbiguousMatchException>(() =>
+            PolicyResolver.GetPolicies(new ActionWithRole("A"), [new TwoActionsAuthorizationHandler()], CancellationToken.None));
+    }
+
     [AnonymousPolicy]
     private class ActionAuthorizedByAttr : IMediatorAction;
 
@@ -274,6 +328,37 @@ public class PolicyResolverTests
 
     [RolePolicy("Admin")]
     private class ActionRequiringRole : IMediatorAction;
+
+    private record ActionWithRole(string Role) : IMediatorAction;
+
+    private class RoleFromActionHandler : IHandlerAuthorization<ActionWithRole>
+    {
+        public System.Collections.Generic.List<string> AuthorizedRoles { get; } = [];
+
+        public IPolicy Authorize(ActionWithRole action)
+        {
+            AuthorizedRoles.Add(action.Role);
+            return IdentityPolicy.Role(action.Role);
+        }
+    }
+
+    private class TwoActionsAuthorizationHandler : IHandlerAuthorization<ActionWithRole>, IHandlerAuthorization<NoAuthorization>
+    {
+        public IPolicy Authorize(ActionWithRole action) => IdentityPolicy.Anonymous();
+
+        public IPolicy Authorize(NoAuthorization action) => IdentityPolicy.Anonymous();
+    }
+
+    private class ExplicitAuthorizationHandler : IHandlerAuthorization<IMediatorAction>
+    {
+        IPolicy IHandlerAuthorization<IMediatorAction>.Authorize(IMediatorAction action) => IdentityPolicy.Anonymous();
+    }
+
+    private class ExplicitAuthorizationAsyncHandler : IHandlerAuthorizationAsync<IMediatorAction>
+    {
+        Task<IPolicy> IHandlerAuthorizationAsync<IMediatorAction>.AuthorizeAsync(IMediatorAction action, CancellationToken cancellationToken) =>
+            Task.FromResult<IPolicy>(IdentityPolicy.Anonymous());
+    }
 
     private class NullPolicySyncHandler : IHandlerAuthorization<IMediatorAction>
     {
