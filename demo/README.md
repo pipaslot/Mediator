@@ -109,7 +109,7 @@ One type per file, and the file is named after the type. An action and its handl
 ## Tips
 
 ### Buttons enabled by rules sent with the data
-The ticket detail and the agent queue render their action buttons from `RuleSet` properties of the result DTO (`TicketDetailDto.CanAssign`, `CanClose`, `CanEscalate`, `CanAddComment`, `TicketListItemDto.CanAssign`), so the page needs one call for the data and all its buttons. The rules of each action are defined once in `TicketPolicies` (`Assign`, `Close`, `Escalate`, `AddComment`): the query handler puts them into the DTO (serialized only with the rules that decided), the command handler returns them from `Authorize`, and the page evaluates them with `INodeFormatter.Evaluate`, getting the same `AuthorizeRequestResponse` as from `Mediator.Authorize`. The navigation menu shows the other way, `Mediator.IsAuthorized`, for an action without any data to travel with.
+The ticket detail and the agent queue render their action buttons from `RuleSet` properties of the result DTO (`TicketDetailDto.CanAssign`, `CanClose`, `CanEscalate`, `CanAddComment`, `TicketListItemDto.CanAssign`), so the page needs one call for the data and all its buttons. The rules of each action are defined once in `TicketPolicies` (`Assign`, `Close`, `Escalate`, `AddComment`): the query handler puts them into the DTO (serialized only with the rules that decided), the command handler returns them from `Authorize`, and the page evaluates them with an injected `IRuleSetEvaluator`, getting the same `AuthorizeRequestResponse` as from `Mediator.Authorize`. The navigation menu shows the other way, `Mediator.IsAuthorized`, for an action without any data to travel with.
 
 ## End-to-end tests
 

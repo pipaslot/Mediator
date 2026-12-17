@@ -2,7 +2,7 @@ using Demo.Contracts.Tickets;
 using Demo.Server.Tests.TestInfrastructure;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Authorization;
-using Pipaslot.Mediator.Authorization.Formatting;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Demo.Server.Tests.Application.Handlers.Tickets;
 
@@ -21,7 +21,7 @@ public class TicketDetailQueryHandlerTests(DemoTestHost host) : IClassFixture<De
 
         var detail = await client.Mediator.ExecuteUnhandled(new TicketDetailQuery(ticketId));
 
-        var canAssign = new DefaultNodeFormatter().Evaluate(detail.CanAssign);
+        var canAssign = client.Services.GetRequiredService<IRuleSetEvaluator>().Evaluate(detail.CanAssign);
         Assert.Equal(AccessType.Deny, canAssign.Access);
         Assert.Contains("Only agents and admins can assign tickets.", canAssign.Reason);
     }

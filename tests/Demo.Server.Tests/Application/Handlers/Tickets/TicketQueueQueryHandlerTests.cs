@@ -2,7 +2,7 @@ using Demo.Contracts.Tickets;
 using Demo.Server.Tests.TestInfrastructure;
 using Pipaslot.Mediator;
 using Pipaslot.Mediator.Authorization;
-using Pipaslot.Mediator.Authorization.Formatting;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Demo.Server.Tests.Application.Handlers.Tickets;
 
@@ -20,8 +20,8 @@ public class TicketQueueQueryHandlerTests(DemoTestHost host) : IClassFixture<Dem
 
         var queue = await agent.Mediator.ExecuteUnhandled(new TicketQueueQuery());
 
-        var canAssign = new DefaultNodeFormatter().Evaluate(queue.Single(t => t.Id == ticketId).CanAssign);
-        Assert.Equal(AccessType.Allow, canAssign.Access);
+        var canAssign = queue.Single(t => t.Id == ticketId).CanAssign.GetAccess();
+        Assert.Equal(AccessType.Allow, canAssign);
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public class TicketQueueQueryHandlerTests(DemoTestHost host) : IClassFixture<Dem
 
         var queue = await agent.Mediator.ExecuteUnhandled(new TicketQueueQuery());
 
-        var canAssign = new DefaultNodeFormatter().Evaluate(queue.Single(t => t.Id == ticketId).CanAssign);
+        var canAssign = agent.Services.GetRequiredService<IRuleSetEvaluator>().Evaluate(queue.Single(t => t.Id == ticketId).CanAssign);
         Assert.Equal(AccessType.Unavailable, canAssign.Access);
         Assert.Contains("already assigned", canAssign.Reason);
     }

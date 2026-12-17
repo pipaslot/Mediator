@@ -16,7 +16,7 @@ public interface INodeFormatter
     /// <summary>
     /// Only the reasons of the reduced nodes, without any introductory text that <see cref="Format"/> may add (e.g. the prefix of
     /// <see cref="DefaultNodeFormatter"/>). Meant for short texts in the UI such as a tooltip of a disabled button,
-    /// see <see cref="NodeFormatterExtensions.Evaluate"/>. Falls back to <see cref="Format"/> for formatters that do not implement it.
+    /// see <see cref="IRuleSetEvaluator"/>. Falls back to <see cref="Format"/> for formatters that do not implement it.
     /// </summary>
     public string FormatReason(IRecursiveNode rootNode) => Format(rootNode);
 }

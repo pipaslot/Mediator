@@ -120,7 +120,7 @@ public class Rule : IPolicy
     /// <remarks>
     /// Typically an override combined with | (e.g. an extended permission that bypasses the regular rules), where an Ignored rule is skipped.
     /// When it decides, its reason becomes <see cref="AuthorizeRequestResponse.Reason"/> returned by <c>IMediator.Authorize</c> and
-    /// <c>INodeFormatter.Evaluate</c>, so the UI can explain why the user may perform an operation the regular rules would refuse.
+    /// <see cref="IRuleSetEvaluator.Evaluate"/>, so the UI can explain why the user may perform an operation the regular rules would refuse.
     /// </remarks>
     /// <param name="reason">Reason applied when condition is TRUE, i.e. when the rule allows the operation. Should state the fact that holds true (e.g. "Users with extended permission can edit any ticket at any time.").</param>
     /// <returns>Returns Allow if the condition is true, otherwise returns Ignored</returns>

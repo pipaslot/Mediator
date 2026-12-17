@@ -75,13 +75,13 @@ public class RuleSetSerializationTests
     [Fact]
     public void RuleSet_RoundtripOfComplexStructure_EvaluatesToSameOutcomeAndReason()
     {
-        var formatter = new DefaultNodeFormatter();
+        var evaluator = new RuleSetEvaluator(new DefaultNodeFormatter());
         var root = (Rule.Deny("First.") + Rule.Deny("Second.")) & (Rule.Allow("Third.") | Rule.Unavailable("Fourth."));
 
         var clone = JsonSerializer.Deserialize<RuleSet>(JsonSerializer.Serialize(root))!;
 
-        var expected = formatter.Evaluate(root);
-        var actual = formatter.Evaluate(clone);
+        var expected = evaluator.Evaluate(root);
+        var actual = evaluator.Evaluate(clone);
         Assert.Equal((expected.Access, expected.Reason), (actual.Access, actual.Reason));
     }
 
