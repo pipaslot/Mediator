@@ -51,4 +51,50 @@ public class RuleSetExtensionsTests
 
         Assert.Equal(AccessType.Deny, access);
     }
+
+    [Theory]
+    [InlineData(RuleOutcome.Allow, true)]
+    [InlineData(RuleOutcome.Deny, false)]
+    [InlineData(RuleOutcome.Unavailable, false)]
+    [InlineData(null, false)]
+    public void IsAllowed_Outcome_MatchesAuthorizeRequestResponse(RuleOutcome? outcome, bool expected)
+    {
+        var rules = Create(outcome);
+
+        var isAllowed = rules.IsAllowed();
+
+        Assert.Equal(expected, isAllowed);
+    }
+
+    [Theory]
+    [InlineData(RuleOutcome.Allow, true)]
+    [InlineData(RuleOutcome.Deny, true)]
+    [InlineData(RuleOutcome.Unavailable, false)]
+    [InlineData(null, false)]
+    public void IsAvailable_Outcome_MatchesAuthorizeRequestResponse(RuleOutcome? outcome, bool expected)
+    {
+        var rules = Create(outcome);
+
+        var isAvailable = rules.IsAvailable();
+
+        Assert.Equal(expected, isAvailable);
+    }
+
+    [Theory]
+    [InlineData(RuleOutcome.Allow, false)]
+    [InlineData(RuleOutcome.Deny, true)]
+    [InlineData(RuleOutcome.Unavailable, true)]
+    [InlineData(null, true)]
+    public void IsDisabled_Outcome_MatchesAuthorizeRequestResponse(RuleOutcome? outcome, bool expected)
+    {
+        var rules = Create(outcome);
+
+        var isDisabled = rules.IsDisabled();
+
+        Assert.Equal(expected, isDisabled);
+    }
+
+    // Null outcome stands for a DTO property the handler did not set.
+    private static RuleSet? Create(RuleOutcome? outcome) =>
+        outcome is { } value ? new RuleSet(new Rule("Name", "Value", value)) : null;
 }
