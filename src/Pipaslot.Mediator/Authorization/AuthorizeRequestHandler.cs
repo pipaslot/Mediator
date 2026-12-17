@@ -29,6 +29,6 @@ public class AuthorizeRequestHandler(IServiceProvider services, INodeFormatter f
         var handlerExecutor = services.GetHandlerExecutor(configurator.ReflectionCache, actionType);
         var handlers = handlerExecutor.GetHandlers(services);
         var policyResult = await PolicyResolver.GetPolicyRules(services, action.Action, handlers, cancellationToken).ConfigureAwait(false);
-        return formatter.Evaluate(policyResult);
+        return RuleSetEvaluator.Evaluate(formatter, policyResult);
     }
 }

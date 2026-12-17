@@ -139,10 +139,10 @@ else if (_error is null)
         // The server decides what the user can do now and the same rules are enforced when the command is sent.
         // The rules of the buttons came with the detail and are evaluated here, the same way Mediator.Authorize does it on the server.
         var detail = response.Result;
-        _assign = NodeFormatter.Evaluate(detail.CanAssign);
-        _close = NodeFormatter.Evaluate(detail.CanClose);
-        _escalate = NodeFormatter.Evaluate(detail.CanEscalate);
-        _addComment = NodeFormatter.Evaluate(detail.CanAddComment);
+        _assign = RuleSetEvaluator.Evaluate(detail.CanAssign);
+        _close = RuleSetEvaluator.Evaluate(detail.CanClose);
+        _escalate = RuleSetEvaluator.Evaluate(detail.CanEscalate);
+        _addComment = RuleSetEvaluator.Evaluate(detail.CanAddComment);
         _detail = response.Result;
     }
 

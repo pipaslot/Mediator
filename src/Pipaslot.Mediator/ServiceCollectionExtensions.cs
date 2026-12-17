@@ -93,6 +93,7 @@ public static class ServiceCollectionExtensions
         // Separate authorization middleware, because we do not want to interrupt by custom middlewares
         configurator.AddPipelineForAuthorizationRequest(static _ => { });
         services.AddScoped<INodeFormatter, DefaultNodeFormatter>();
+        services.AddScoped<IRuleSetEvaluator, RuleSetEvaluator>();
         
         services.AddScoped<NotificationReceiverMiddleware>();
         services.AddScoped<INotificationReceiver>(s => s.GetRequiredService<NotificationReceiverMiddleware>());

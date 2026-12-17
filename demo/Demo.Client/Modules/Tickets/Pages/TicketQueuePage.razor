@@ -25,7 +25,7 @@ else
     <TicketTable Tickets="_tickets">
         <Actions Context="ticket">
             @* The rules come from the server with the row and are evaluated here: unavailable hides the button, denied explains why in the tooltip *@
-            @{ var canAssign = NodeFormatter.Evaluate(ticket.CanAssign); }
+            @{ var canAssign = RuleSetEvaluator.Evaluate(ticket.CanAssign); }
             @if (canAssign.IsAvailable)
             {
                 @* A disabled button shows no tooltip, the wrapper carries it *@

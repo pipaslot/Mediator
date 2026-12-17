@@ -9,7 +9,7 @@ namespace Pipaslot.Mediator.Tests.Authorization;
 /// </summary>
 public class RuleSet_SimplifyTests
 {
-    private static readonly DefaultNodeFormatter Formatter = new();
+    private static readonly RuleSetEvaluator Evaluator = new(new DefaultNodeFormatter());
 
     public static TheoryData<RuleSet> Shapes => new()
     {
@@ -37,8 +37,8 @@ public class RuleSet_SimplifyTests
     {
         var simplified = rules.Simplify();
 
-        var expected = Formatter.Evaluate(rules);
-        var actual = Formatter.Evaluate(simplified);
+        var expected = Evaluator.Evaluate(rules);
+        var actual = Evaluator.Evaluate(simplified);
         Assert.Equal((expected.Access, expected.Reason, expected.IsIdentityStatic), (actual.Access, actual.Reason, actual.IsIdentityStatic));
     }
 

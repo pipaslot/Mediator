@@ -1,38 +1,22 @@
-using System.Linq;
+using System;
 
 namespace Pipaslot.Mediator.Authorization.Formatting;
 
 /// <summary>
-/// Turns rules into the user-facing answer, the single place where a <see cref="RuleSet"/> becomes an <see cref="AuthorizeRequestResponse"/>.
+/// Former entry point for evaluating rules in the UI, replaced by <see cref="IRuleSetEvaluator"/>.
 /// </summary>
 public static class NodeFormatterExtensions
 {
     /// <summary>
-    /// Reduces the rules the same way the authorization pipeline does and formats the reason with <see cref="INodeFormatter.FormatReason"/>,
-    /// i.e. without the introductory text used in exception messages. The same evaluation as <see cref="MediatorExtensions.Authorize"/>,
-    /// without a call to the server.
+    /// The same evaluation as <see cref="IRuleSetEvaluator.Evaluate"/> with <paramref name="formatter"/>.
     /// </summary>
     /// <remarks>
-    /// Meant for rules sent to the UI as a property of a result DTO (e.g. <c>RuleSet CanAssign</c> of a detail), so that a page with
-    /// several buttons gets all of them in the same call as its data, and the handler of the action returns the same rules from its
-    /// authorization. Inject <see cref="INodeFormatter"/> in the component: the client then formats the reason with its own formatter.
-    /// A null <paramref name="rules"/> (a property the handler did not set) evaluates to <see cref="AccessType.Unavailable"/>,
-    /// so an element bound to it stays hidden. The serialized rules expose their whole structure to the client; when that is
-    /// not acceptable, evaluate them already on the server and send only the result.
+    /// Inject <see cref="IRuleSetEvaluator"/> instead of <see cref="INodeFormatter"/> in the component, or use
+    /// <see cref="RuleSetExtensions.GetAccess"/> when the reason is not shown. The formatter stays the extension point for the wording.
     /// </remarks>
+    [Obsolete("Inject IRuleSetEvaluator and call its Evaluate, or use RuleSet.GetAccess() when the reason is not needed.")]
     public static AuthorizeRequestResponse Evaluate(this INodeFormatter formatter, RuleSet? rules)
     {
-        if (rules is null)
-        {
-            return new AuthorizeRequestResponse { Access = AccessType.Unavailable };
-        }
-
-        var rootNode = rules.Reduce();
-        return new AuthorizeRequestResponse
-        {
-            Access = rootNode.Outcome.ToAccessType(),
-            Reason = formatter.FormatReason(rootNode),
-            IsIdentityStatic = rules.RulesRecursive.All(r => r.Scope == RuleScope.Identity)
-        };
+        return RuleSetEvaluator.Evaluate(formatter, rules);
     }
 }
